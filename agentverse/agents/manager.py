@@ -7,12 +7,13 @@ from agentverse.message import Message
 class ManagerAgent(Agent):
     """Manages task orchestration and agent assignment within AgentVerse."""
 
-    def __init__(self, name: str, description: str, managed_agents: List[str] = None, **kwargs):
+    def __init__(self, name: str, description: str, managed_agents: List[str] = None, agents: List[Agent] = None, **kwargs):
         super().__init__(name, description, **kwargs)
         self.managed_agents = managed_agents or []
         self.inbox: List[Message] = []
         self.task_queue: List[Task] = []
         self.llm_client = get_llm_client() # Initialize LLM client here
+        self.agents: Dict[str, Agent] = {agent.name.lower(): agent for agent in (agents or [])}
 
     def get_agent_capabilities(self) -> Dict[str, Dict[str, Any]]:
         """
@@ -89,9 +90,11 @@ class ManagerAgent(Agent):
                 highest_score = score
                 best_agent = agent_name
 
+        assigned_agent_obj = None
         if best_agent:
             task.assigned_agent = best_agent
             task.status = "assigned"
+            assigned_agent_obj = self.agents.get(best_agent.lower())
             print(f"Assigning task {task.task_id} ('{task.description}') to {best_agent} with score {highest_score}")
         else:
             # Fallback to the first agent if no specific match found
@@ -99,9 +102,14 @@ class ManagerAgent(Agent):
                 fallback_agent = self.managed_agents[0]
                 task.assigned_agent = fallback_agent
                 task.status = "assigned"
+                assigned_agent_obj = self.agents.get(fallback_agent.lower())
                 print(f"No specific agent found for task {task.task_id}. Assigning to fallback agent {fallback_agent}.")
             else:
                 print("No agents available to assign task.")
+
+        if assigned_agent_obj:
+            # Send message or task directly to the agent instance if needed
+            pass
 
 
     def orchestrate_task(self) -> None:
