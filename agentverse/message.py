@@ -15,3 +15,9 @@ class ResultMessage(Message):
         super().__init__(sender, result)
         self.task_id = task_id
         self.result = result
+
+class TechnologySuggestionMessage(TaskMessage):
+    def __init__(self, sender: str, task_id: str, project_description: str, technologies: List[str] = None):
+        super().__init__(sender, task_id, project_description)
+        self.project_description = project_description
+        self.technologies = technologies or []
