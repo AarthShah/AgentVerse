@@ -102,7 +102,7 @@ class ManagerAgent(Agent):
                 score += 1
             elif agent_name.lower() == "testingagent" and ("test" in task_description_lower or "verify" in task_description_lower):
                 score += 1
-            elif agent_name.lower() == "researchagent" and ("research" in task_description_lower or "analyze" in task_description_lower):
+            elif agent_name.lower() == "researchagent" and ("research" in task_description_lower or "analyze" in task_description_lower or "technology" in task_description_lower or "stack" in task_description_lower):
                 score += 1
             elif agent_name.lower() == "manageragent" and ("manage" in task_description_lower or "orchestrate" in task_description_lower):
                  score += 1
