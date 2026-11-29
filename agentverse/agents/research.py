@@ -1,6 +1,8 @@
 from agentverse.agents import Agent
 from agentverse.message import Message
+from agentverse.registries import TECH_STACK
 from typing import Optional
+import re
 
 class ResearchAgent(Agent):
     """
@@ -14,6 +16,14 @@ class ResearchAgent(Agent):
     ):
         super().__init__(name, description)
         self.llm_client = llm_client
+
+    def _match_domain(self, description: str) -> str:
+        """Extract a domain keyword from the project description using simple keyword matching."""
+        desc_lower = description.lower()
+        for domain in TECH_STACK.keys():
+            if domain in desc_lower:
+                return domain
+        return "general"
 
     def handle_message(self, message: Message) -> None:
         """Receive and acknowledge incoming messages."""
