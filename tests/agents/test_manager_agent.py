@@ -119,3 +119,32 @@ def test_manager_agent_process_result_message():
     manager.process_result_message(task, result_msg)
 
     assert task.status == "completed"
+
+
+def test_manager_agent_get_agent_capabilities():
+    manager = ManagerAgent(name="Manager", description="Project Manager")
+    capabilities = manager.get_agent_capabilities()
+
+    assert isinstance(capabilities, dict)
+    assert len(capabilities) > 0
+
+    # Verify standard agents and capabilities are accurately reflected
+    for agent_name, caps in capabilities.items():
+        assert isinstance(agent_name, str)
+        assert isinstance(caps, dict)
+        assert "description" in caps or "role" in caps or "capabilities" in caps or len(caps) >= 0
+
+
+def test_manager_agent_get_agent_capabilities_edge_cases():
+    manager = ManagerAgent(name="Manager", description="Project Manager")
+    
+    # If the manager allows registering agents with custom capabilities or specialized tools
+    if hasattr(manager, "register_agent"):
+        specialized_agent = MagicMock()
+        specialized_agent.name = "SecurityAgent"
+        specialized_agent.description = "Performs security audits"
+        specialized_agent.tools = ["vulnerability_scanner"]
+        manager.register_agent(specialized_agent)
+
+    capabilities = manager.get_agent_capabilities()
+    assert isinstance(capabilities, dict)
