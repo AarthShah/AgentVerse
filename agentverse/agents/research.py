@@ -1,7 +1,7 @@
 from agentverse.agents import Agent
 from agentverse.message import Message
 from agentverse.registries import TECH_STACK
-from typing import Optional
+from typing import List, Optional
 import re
 
 class ResearchAgent(Agent):
