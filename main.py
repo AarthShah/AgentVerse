@@ -34,9 +34,25 @@ def main():
 
     sample_tasks = [task1, task2, task3, task4]
 
-    # Instantiate the ManagerAgent and DeveloperAgent for communication demo
-    manager = ManagerAgent(name="Manager", description="Manages task orchestration and agent assignment.")
+    # Instantiate the specialized agents
     developer = DeveloperAgent(name="Developer", description="Generates code based on structured tasks.", llm_client=llm_client)
+    testing_agent = TestingAgent(name="Tester", description="Generates test cases for given code.", llm_client=llm_client)
+    security_agent = SecurityAgent(name="Security", description="Performs vulnerability scans.", llm_client=llm_client)
+
+    # Instantiate the ManagerAgent and register specialized agents for routing
+    manager = ManagerAgent(
+        name="Manager",
+        description="Manages task orchestration and agent assignment.",
+        agents=[developer, testing_agent, security_agent]
+    )
+
+    print("\nDemonstrating enhanced task assignment and routing...")
+    complex_task = Task(
+        task_id="complex-1",
+        description="Perform a comprehensive vulnerability scan and security audit on the user authentication module."
+    )
+    assigned_agent = manager.assign_task(complex_task)
+    print(f"Task '{complex_task.description}' was routed to agent: {assigned_agent.name if assigned_agent else 'None'}")
 
     print("\nDemonstrating basic agent communication...")
     task_message = TaskMessage(sender="Manager", recipient="Developer", task=task1)
