@@ -14,12 +14,68 @@ class ManagerAgent(Agent):
         self.task_queue: List[Task] = []
         self.llm_client = get_llm_client() # Initialize LLM client here
 
-    def assign_task(self, task: Task, agent_name: str) -> None:
-        """Assign a task to a specific agent."""
-        task.assigned_agent = agent_name
-        task.status = "assigned"
-        # In a real scenario, this would involve sending a message to the agent
-        print(f"Assigning task {task.task_id} to {agent_name}")
+    def assign_task(self, task: Task) -> None:
+        """Assign a task to the most appropriate agent based on task description and agent capabilities."""
+        if not self.managed_agents:
+            print("No agents available to assign task.")
+            return
+
+        best_agent = None
+        highest_score = -1
+
+        # Simple keyword-based scoring for demonstration. A more sophisticated approach
+        # would involve using an LLM to assess task-agent suitability.
+        task_description_lower = task.description.lower()
+
+        for agent_name in self.managed_agents:
+            # Assuming agent objects are accessible or their capabilities can be queried.
+            # For now, we'll simulate by checking agent names and assume capabilities.
+            # In a real system, you'd likely fetch agent objects and inspect their 'tools' or 'capabilities'.
+            score = 0
+            if "code" in task_description_lower or "develop" in task_description_lower or "generate" in task_description_lower:
+                if "developer" in agent_name.lower():
+                    score += 2
+                if "testing" in agent_name.lower(): # Developer might need testing too
+                    score += 1
+            if "test" in task_description_lower or "verify" in task_description_lower:
+                if "testing" in agent_name.lower():
+                    score += 2
+                if "developer" in agent_name.lower(): # Developer might be involved in fixing tests
+                    score += 1
+            if "research" in task_description_lower or "analyze" in task_description_lower:
+                if "research" in agent_name.lower():
+                    score += 2
+            if "manage" in task_description_lower or "orchestrate" in task_description_lower:
+                 if "manager" in agent_name.lower():
+                    score += 2
+
+            # Add a baseline score if the agent has relevant tools (simplified check)
+            # In a real scenario, you'd access agent.tools or similar.
+            if agent_name.lower() == "developeragent" and ("code" in task_description_lower or "develop" in task_description_lower):
+                score += 1
+            elif agent_name.lower() == "testingagent" and ("test" in task_description_lower or "verify" in task_description_lower):
+                score += 1
+            elif agent_name.lower() == "researchagent" and ("research" in task_description_lower or "analyze" in task_description_lower):
+                score += 1
+            elif agent_name.lower() == "manageragent" and ("manage" in task_description_lower or "orchestrate" in task_description_lower):
+                score += 1
+
+
+            if score > highest_score:
+                highest_score = score
+                best_agent = agent_name
+
+        if best_agent:
+            task.assigned_agent = best_agent
+            task.status = "assigned"
+            print(f"Assigning task {task.task_id} ('{task.description}') to {best_agent} with score {highest_score}")
+        else:
+            # Fallback to the first agent if no specific match found
+            fallback_agent = self.managed_agents[0]
+            task.assigned_agent = fallback_agent
+            task.status = "assigned"
+            print(f"No specific agent found for task {task.task_id}. Assigning to fallback agent {fallback_agent}.")
+
 
     def orchestrate_task(self) -> None:
         """Orchestrate a list of tasks and assign them to available agents."""
@@ -36,17 +92,12 @@ class ManagerAgent(Agent):
         # Process tasks from the queue
         while self.task_queue:
             task = self.task_queue.pop(0) # Get the next task
-            if task.status == "pending" and self.managed_agents:
-                # For this simple case, directly assign to the first managed agent (DeveloperAgent)
-                # In a more complex scenario, this would involve LLM-based decision making
-                assigned_agent = self.managed_agents[0] 
-                self.assign_task(task, assigned_agent)
-                print(f"Task {task.task_id} description: {task.description} assigned to {assigned_agent}")
+            if task.status == "pending":
+                self.assign_task(task) # Use the improved assign_task method
             elif task.status == "completed":
                 print(f"Task {task.task_id} is already completed.")
-            else:
-                print(f"Task {task.task_id} could not be assigned. Managed agents: {self.managed_agents}")
-
+            # Note: if task.status is 'assigned', it means it's waiting for execution or result.
+            # The manager doesn't re-assign 'assigned' tasks in this loop.
 
     def process_inbox(self) -> None:
         """Iterate through the agent's inbox, process messages, and clear the inbox."""
