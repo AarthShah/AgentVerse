@@ -1,3 +1,5 @@
+import json
+import os
 from typing import List, Dict, Any
 from agentverse.agents import Agent
 from agentverse.task import Task
@@ -17,31 +19,19 @@ class ManagerAgent(Agent):
 
     def get_agent_capabilities(self) -> Dict[str, Dict[str, Any]]:
         """
-        Returns a structured dictionary of agent capabilities.
+        Returns a structured dictionary of agent capabilities loaded from the configuration file.
         This helps in making more informed task assignments.
         """
-        return {
-            "developeragent": {
-                "description": "Generates code based on structured tasks and requirements.",
-                "keywords": ["code", "develop", "generate", "implementation", "script"],
-                "tools": ["code_generation"]
-            },
-            "researchagent": {
-                "description": "Analyzes project requirements and user stories.",
-                "keywords": ["research", "analyze", "requirements", "document", "plan", "gather info"],
-                "tools": ["information_retrieval", "analysis"]
-            },
-            "testingagent": {
-                "description": "Generates test cases for given code.",
-                "keywords": ["test", "verify", "debug", "quality assurance", "validation"],
-                "tools": ["test_generation", "code_execution"]
-            },
-            "manageragent": {
-                "description": "Manages task orchestration and agent assignment.",
-                "keywords": ["manage", "orchestrate", "assign", "coordinate", "supervise"],
-                "tools": ["task_management", "agent_management"]
-            }
-        }
+        config_path = os.path.join(
+            os.path.dirname(os.path.dirname(__file__)),
+            "config",
+            "agent_capabilities.json"
+        )
+        try:
+            with open(config_path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except (FileNotFoundError, json.JSONDecodeError):
+            return {}
 
     def assign_task(self, task: Task) -> None:
         """Assign a task to the most appropriate agent based on task description and agent capabilities."""
