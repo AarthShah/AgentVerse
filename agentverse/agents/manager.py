@@ -7,9 +7,25 @@ from agentverse.llm import get_llm_client
 from agentverse.message import Message
 
 class ManagerAgent(Agent):
-    """Manages task orchestration and agent assignment within AgentVerse."""
+    """
+    Manages task orchestration and agent assignment within AgentVerse.
+    
+    The ManagerAgent oversees the lifecycle of software development tasks by evaluating
+    task requirements, matching them against registered agent capabilities, assigning tasks
+    to the most appropriate specialized agents, and processing incoming messages and results.
+    """
 
     def __init__(self, name: str, description: str, managed_agents: List[str] = None, agents: List[Agent] = None, **kwargs):
+        """
+        Initializes the ManagerAgent with managed agents, task queues, and capability mappings.
+
+        Args:
+            name (str): The name of the manager agent.
+            description (str): A brief description of the manager agent's purpose.
+            managed_agents (List[str], optional): List of agent names managed by this manager.
+            agents (List[Agent], optional): List of actual Agent instances available for lookup.
+            **kwargs: Additional keyword arguments passed to the parent Agent class.
+        """
         super().__init__(name, description, **kwargs)
         self.managed_agents = managed_agents or []
         self.inbox: List[Message] = []
@@ -19,8 +35,14 @@ class ManagerAgent(Agent):
 
     def get_agent_capabilities(self) -> Dict[str, Dict[str, Any]]:
         """
-        Returns a structured dictionary of agent capabilities loaded from the configuration file.
-        This helps in making more informed task assignments.
+        Retrieves a structured dictionary of agent capabilities loaded from the configuration file.
+
+        Reads from the 'agent_capabilities.json' configuration file to fetch keyword mappings,
+        tools, and domain expertise associated with each specialized agent, facilitating informed
+        task routing and scoring.
+
+        Returns:
+            Dict[str, Dict[str, Any]]: A dictionary mapping agent names to their capabilities configuration.
         """
         config_path = os.path.join(
             os.path.dirname(os.path.dirname(__file__)),
@@ -34,7 +56,16 @@ class ManagerAgent(Agent):
             return {}
 
     def assign_task(self, task: Task) -> None:
-        """Assign a task to the most appropriate agent based on task description and agent capabilities."""
+        """
+        Assigns a given task to the most appropriate specialized agent based on capabilities scoring.
+
+        Evaluates the task description against loaded capability keywords and specialized role matching rules,
+        calculating a suitability score for each managed agent. The task is then assigned to the agent
+        with the highest score, falling back to the first available managed agent if no strong match is found.
+
+        Args:
+            task (Task): The task instance to be evaluated and assigned.
+        """
         if not self.managed_agents:
             print("No agents available to assign task.")
             return
@@ -103,7 +134,12 @@ class ManagerAgent(Agent):
 
 
     def orchestrate_task(self) -> None:
-        """Orchestrate a list of tasks and assign them to available agents."""
+        """
+        Orchestrates the workflow by queueing initial tasks and processing pending items.
+
+        Initializes the workflow queue with starting tasks (such as code generation requirements)
+        and iterates through pending queue tasks to route them via `assign_task`.
+        """
         
         # Define the initial task for the DeveloperAgent
         initial_task = Task(
@@ -125,7 +161,13 @@ class ManagerAgent(Agent):
             # The manager doesn't re-assign 'assigned' tasks in this loop.
 
     def process_inbox(self) -> None:
-        """Iterate through the agent's inbox, process messages, and clear the inbox."""
+        """
+        Iterates through the agent's inbox, processes incoming messages, and clears the inbox.
+
+        Evaluates incoming messages for task completion statuses or result data from specialized agents.
+        Updates corresponding task statuses in the queue and automatically triggers follow-up tasks
+        (such as testing or security verification tasks) when output is received from development agents.
+        """
         if not self.inbox:
             return
         
@@ -165,7 +207,12 @@ class ManagerAgent(Agent):
         self.inbox.clear()
 
     def run(self, *args, **kwargs):
-        """Run the manager agent's primary loop."""
+        """
+        Executes the manager agent's primary lifecycle loop.
+
+        Triggers task orchestration to set up initial goals and processes incoming messages
+        from the inbox to handle results and coordinate subsequent development steps.
+        """
         print(f"ManagerAgent {self.name} starting its run loop.")
         # Initial orchestration to set up the first task
         self.orchestrate_task()
