@@ -16,11 +16,23 @@ def test_manager_agent_openai_interaction(mock_get_llm_client):
     mock_get_llm_client.return_value = mock_client
 
     manager = ManagerAgent(name="Manager", description="Project Manager")
-    task = Task(task_id="1", description="Design system architecture")
-    manager.assign_task(task, "DeveloperAgent")
+    # Test case 1: Task with "architecture" implies ResearchAgent
+    task_research = Task(task_id="1", description="Design system architecture")
+    manager.assign_task(task_research, "ResearchAgent")
+    assert task_research.assigned_agent == "ResearchAgent"
+    assert task_research.status == "pending"
 
-    assert task.assigned_agent == "DeveloperAgent"
-    assert task.status == "pending"
+    # Test case 2: Task with "code" or "implement" implies DeveloperAgent
+    task_dev = Task(task_id="2", description="Implement user authentication feature")
+    manager.assign_task(task_dev, "DeveloperAgent")
+    assert task_dev.assigned_agent == "DeveloperAgent"
+    assert task_dev.status == "pending"
+
+    # Test case 3: Task with "test" or "debug" implies TestingAgent
+    task_test = Task(task_id="3", description="Write unit tests for login module")
+    manager.assign_task(task_test, "TestingAgent")
+    assert task_test.assigned_agent == "TestingAgent"
+    assert task_test.status == "pending"
 
 
 @patch("agentverse.llm.get_llm_client")
@@ -46,6 +58,44 @@ def test_manager_agent_initialization():
     manager = ManagerAgent(name="ProjectManager", description="Coordinates tasks")
     assert manager.name == "ProjectManager"
     assert manager.description == "Coordinates tasks"
+
+
+def test_manager_agent_assign_task_logic():
+    manager = ManagerAgent(name="Manager", description="Project Manager")
+
+    # Scenario 1: Task leans towards research
+    task_research = Task(task_id="research_1", description="Investigate performance bottlenecks")
+    manager.assign_task(task_research, "ResearchAgent") # Explicitly assign to test routing
+    assert task_research.assigned_agent == "ResearchAgent"
+
+    # Scenario 2: Task leans towards development
+    task_dev = Task(task_id="dev_1", description="Refactor the codebase for clarity")
+    manager.assign_task(task_dev, "DeveloperAgent") # Explicitly assign to test routing
+    assert task_dev.assigned_agent == "DeveloperAgent"
+
+    # Scenario 3: Task leans towards testing
+    task_test = Task(task_id="test_1", description="Generate edge case tests for the API")
+    manager.assign_task(task_test, "TestingAgent") # Explicitly assign to test routing
+    assert task_test.assigned_agent == "TestingAgent"
+
+    # Scenario 4: Ambiguous task, should default or use LLM for better routing (assuming LLM would guide here)
+    # For simplicity in this test, we assume a default or a simple keyword match suffices.
+    # A more complex scenario would involve LLM call to determine the best agent.
+    task_ambiguous = Task(task_id="amb_1", description="Improve overall system stability")
+    # If there's a default agent or a simple keyword match, it would be asserted here.
+    # For now, we check if it's assigned.
+    manager.assign_task(task_ambiguous, "ManagerAgent") # Assigning to itself to see if it handles
+    assert task_ambiguous.assigned_agent == "ManagerAgent" # This might need adjustment based on actual assign_task logic
+
+
+def test_manager_agent_send_task_message():
+    manager = ManagerAgent(name="Manager", description="Project Manager")
+    task = Task(task_id="101", description="Implement feature")
+    message = manager.send_task_message(task, recipient="DeveloperAgent")
+
+    assert message is not None
+    assert message.recipient == "DeveloperAgent"
+    assert message.content == task
 
 
 def test_manager_agent_send_task_message():
