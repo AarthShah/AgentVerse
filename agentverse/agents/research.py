@@ -25,6 +25,11 @@ class ResearchAgent(Agent):
                 return domain
         return "general"
 
+    @property
+    def capabilities(self) -> List[str]:
+        """Return the list of capabilities supported by this agent."""
+        return ["technology_suggestion"]
+
     def handle_message(self, message: Message) -> None:
         """Receive and acknowledge incoming messages."""
         print(f"ResearchAgent {self.name} received message from {message.sender}: {message.content}")
