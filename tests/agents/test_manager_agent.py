@@ -121,6 +121,24 @@ def test_manager_agent_process_result_message():
     assert task.status == "completed"
 
 
+def test_manager_agent_process_inbox_handles_results():
+    manager = ManagerAgent(name="Manager", description="Project Manager")
+    
+    # Mock inbox messages containing result messages from agents
+    result_message = MagicMock()
+    result_message.sender = "DeveloperAgent"
+    result_message.content = "Task 1 completed successfully"
+    result_message.task_id = "1"
+    result_message.status = "completed"
+    
+    manager.inbox = [result_message]
+    
+    # Track task state or subsequent actions if applicable
+    with patch.object(manager, "process_result_message") as mock_process_result:
+        manager.process_inbox()
+        mock_process_result.assert_called()
+
+
 def test_manager_agent_get_agent_capabilities():
     manager = ManagerAgent(name="Manager", description="Project Manager")
     capabilities = manager.get_agent_capabilities()
