@@ -19,6 +19,14 @@ security_agent_config = {
     "scan_timeout": 30,
 }
 
+# Agent capabilities configuration for task assignment
+AGENT_CAPABILITIES = {
+    "research": ["research", "analysis", "requirements", "user story"],
+    "developer": ["code", "implement", "develop", "programming", "bug fix"],
+    "testing": ["test", "qa", "quality assurance", "unit test", "integration test"],
+    "security": ["security", "vulnerability", "audit", "scan"],
+}
+
 
 def get_openai_api_key() -> str:
     """Retrieve the OpenAI API key, raising a ValueError if not set."""
