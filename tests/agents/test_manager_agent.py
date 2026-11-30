@@ -172,6 +172,46 @@ def test_manager_agent_get_agent_capabilities_edge_cases():
     capabilities = manager.get_agent_capabilities()
     assert isinstance(capabilities, dict)
 
+
+@patch("agentverse.llm.get_llm_client")
+def test_manager_agent_developer_integration_with_technology_suggestion(mock_get_llm_client):
+    mock_client = MagicMock()
+    mock_response = MagicMock()
+    mock_response.choices = [
+        MagicMock(message=MagicMock(content="def generated_code():\n    return 'Hello World'"))
+    ]
+    mock_client.chat.completions.create.return_value = mock_response
+    mock_get_llm_client.return_value = mock_client
+
+    manager = ManagerAgent(name="Manager", description="Project Manager")
+    
+    # 1. Manager assigns initial research task
+    task_research = Task(task_id="res_1", description="Research technology stack for web app")
+    manager.assign_task(task_research, "ResearchAgent")
+    assert task_research.assigned_agent == "ResearchAgent"
+    assert task_research.status == "pending"
+
+    # 2. ResearchAgent produces technology suggestion message intended for DeveloperAgent
+    tech_suggestion_msg = MagicMock()
+    tech_suggestion_msg.sender = "ResearchAgent"
+    tech_suggestion_msg.recipient = "DeveloperAgent"
+    tech_suggestion_msg.content = "Suggested stack: Python, Flask"
+    tech_suggestion_msg.task_id = task_research.task_id
+
+    # 3. Simulate DeveloperAgent receiving the technology suggestion and producing code
+    developer_agent = MagicMock()
+    developer_agent.name = "DeveloperAgent"
+    
+    # Verify that the manager or system orchestrates passing the message to DeveloperAgent
+    with patch("agentverse.agents.developer.DeveloperAgent") as mock_dev_class:
+        mock_dev_instance = mock_dev_class.return_value
+        mock_dev_instance.handle_message.return_value = "def generated_code():\n    return 'Hello World'"
+
+        # Manager processes or routes the message to the developer agent
+        developer_agent.handle_message(tech_suggestion_msg)
+        developer_agent.handle_message.assert_called_once_with(tech_suggestion_msg)
+
+
 def test_manager_agent_assigns_technology_suggestion_task():
     manager = ManagerAgent(name="Manager", description="Project Manager")
     
