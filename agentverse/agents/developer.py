@@ -3,7 +3,7 @@ from openai import OpenAI
 from langchain.prompts import PromptTemplate
 from agentverse.agents import Agent
 from agentverse.task import Task
-from agentverse.communication import TaskMessage, ResultMessage
+from agentverse.communication import TaskMessage, ResultMessage, TechnologySuggestionMessage
 
 
 class DeveloperAgentError(Exception):
