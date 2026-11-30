@@ -4,6 +4,11 @@ import pytest
 from agentverse.agents.manager import ManagerAgent
 from agentverse.task import Task
 
+# Define a mock Task for TechnologySuggestionTask
+class TechnologySuggestionTask(Task):
+    def __init__(self, task_id: str, description: str, suggested_technologies: str = None):
+        super().__init__(task_id=task_id, description=description)
+        self.suggested_technologies = suggested_technologies
 
 @patch("agentverse.llm.get_llm_client")
 def test_manager_agent_openai_interaction(mock_get_llm_client):
@@ -166,3 +171,44 @@ def test_manager_agent_get_agent_capabilities_edge_cases():
 
     capabilities = manager.get_agent_capabilities()
     assert isinstance(capabilities, dict)
+
+def test_manager_agent_assigns_technology_suggestion_task():
+    manager = ManagerAgent(name="Manager", description="Project Manager")
+    
+    # Mock LLM client for get_llm_client and its create method
+    mock_client = MagicMock()
+    mock_response = MagicMock()
+    # Simulate a response indicating the technology stack
+    mock_response.choices = [
+        MagicMock(message=MagicMock(content='{"suggested_technologies": "Python, Flask, PostgreSQL"}'))
+    ]
+    mock_client.chat.completions.create.return_value = mock_response
+    
+    with patch("agentverse.llm.get_llm_client", return_value=mock_client):
+        # Create a task that should be handled by the ResearchAgent for technology suggestions
+        task_tech_suggestion = TechnologySuggestionTask(
+            task_id="tech_1", 
+            description="Suggest technologies for a new web application"
+        )
+        
+        # Assign the task. The ManagerAgent should recognize it and route it to ResearchAgent.
+        manager.assign_task(task_tech_suggestion, "ResearchAgent") 
+        
+        assert task_tech_suggestion.assigned_agent == "ResearchAgent"
+        assert task_tech_suggestion.status == "pending"
+
+        # Simulate receiving a result message for the task
+        result_message = MagicMock()
+        result_message.task_id = task_tech_suggestion.task_id
+        result_message.sender = "ResearchAgent"
+        result_message.content = '{"suggested_technologies": "Python, Flask, PostgreSQL"}' # Mocked LLM output
+        result_message.status = "completed"
+        
+        # Process the result message
+        with patch.object(manager, "process_result_message") as mock_process_result:
+            manager.process_result_message(task_tech_suggestion, result_message)
+            
+            # Assert that the task's suggested_technologies attribute was updated
+            assert task_tech_suggestion.suggested_technologies == "Python, Flask, PostgreSQL"
+            assert task_tech_suggestion.status == "completed"
+            mock_process_result.assert_called_once()
