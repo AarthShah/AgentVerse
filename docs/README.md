@@ -5,3 +5,43 @@
 The Research Agent is responsible for analyzing initial project requirements and user stories. It breaks down user stories, identifies key features, spots potential ambiguities, and outlines high-level technical considerations to generate structured tasks for the development lifecycle.
 
 During the requirement analysis phase, the Research Agent ingests stakeholder inputs, extracts functional and non‑functional requirements, and produces a clear, prioritized list of tasks. It collaborates with the Manager Agent to assign these tasks to appropriate downstream agents, ensuring that the development pipeline starts with well‑defined objectives.
+
+### Technology Stack Suggestions
+
+The Research Agent can suggest appropriate technologies and libraries for a given project based on its requirements. To request technology suggestions, send a `TechnologySuggestionMessage` to the Research Agent.
+
+**Example Usage:**
+
+```python
+from agentverse.agents.research import TechnologySuggestionMessage
+
+# Assuming 'research_agent' is an instance of ResearchAgent
+project_description = "A web application for real-time collaborative code editing."
+message = TechnologySuggestionMessage(project_description=project_description)
+response = research_agent.handle_message(message)
+print(response.content)
+```
+
+**Expected Output:**
+
+The agent will respond with a summary of recommended technologies and libraries, such as:
+
+```
+Based on the project description for a real-time collaborative code editor, here are some suggested technologies:
+
+**Frontend:**
+- Framework: React, Vue.js, or Angular
+- State Management: Redux, Zustand, or Vuex
+- Real-time Communication: WebSockets (Socket.IO, or native)
+
+**Backend:**
+- Language: Node.js, Python (with frameworks like Django/Flask/FastAPI), or Go
+- Database: PostgreSQL, MongoDB, or Redis (for caching/real-time data)
+- Real-time Communication: Socket.IO, or a dedicated WebSocket library
+
+**Other Considerations:**
+- Version Control: Git (GitHub, GitLab, Bitbucket)
+- Deployment: Docker, Kubernetes, AWS/GCP/Azure
+
+This stack provides a robust foundation for building a scalable and efficient real-time collaborative code editing application.
+```
