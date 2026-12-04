@@ -117,6 +117,9 @@ class ManagerAgent(Agent):
             task.status = "assigned"
             assigned_agent_obj = self.agents.get(best_agent.lower())
             print(f"Assigning task {task.task_id} ('{task.description}') to {best_agent} with score {highest_score}")
+            # Pass tech_stack_info if available
+            if hasattr(task, 'tech_stack_info') and task.tech_stack_info:
+                assigned_agent_obj.inbox.append(Message(sender=self.name, content=f"Technology Stack: {task.tech_stack_info}", message_type="technology_info"))
         else:
             # Fallback to the first agent if no specific match found
             if self.managed_agents:
@@ -125,6 +128,94 @@ class ManagerAgent(Agent):
                 task.status = "assigned"
                 assigned_agent_obj = self.agents.get(fallback_agent.lower())
                 print(f"No specific agent found for task {task.task_id}. Assigning to fallback agent {fallback_agent}.")
+            else:
+                print("No agents available to assign task.")
+
+        if assigned_agent_obj:
+            # Send message or task directly to the agent instance if needed
+            pass
+
+
+    def assign_task(self, task: Task, tech_stack_info: str = None) -> None:
+        """
+        Assigns a given task to the most appropriate specialized agent based on capabilities scoring.
+
+        Evaluates the task description against loaded capability keywords and specialized role matching rules,
+        calculating a suitability score for each managed agent. The task is then assigned to the agent
+        with the highest score, falling back to the first available managed agent if no strong match is found.
+
+        Args:
+            task (Task): The task instance to be evaluated and assigned.
+            tech_stack_info (str, optional): Relevant technology stack information to assist in assignment.
+        """
+        if not self.managed_agents:
+            print("No agents available to assign task.")
+            return
+
+        agent_capabilities = self.get_agent_capabilities()
+        best_agent = None
+        highest_score = -1
+
+        task_description_lower = task.description.lower()
+
+        for agent_name in self.managed_agents:
+            score = 0
+            # Normalize agent_name to check against capabilities keys (e.g., 'developeragent' vs 'DeveloperAgent')
+            normalized_agent_name = agent_name.lower() 
+
+            if normalized_agent_name in agent_capabilities:
+                capabilities = agent_capabilities[normalized_agent_name]
+                
+                # Score based on keywords
+                for keyword in capabilities["keywords"]:
+                    if keyword in task_description_lower:
+                        score += 1 # Simple increment, could be weighted
+
+                # Score based on tools (if applicable and relevant to task)
+                # This part is more complex and might require deeper integration
+                # For now, we'll keep it simple and focus on keywords.
+                
+                # Example of tool-based scoring (simplified):
+                # if "code_generation" in capabilities["tools"] and ("code" in task_description_lower or "develop" in task_description_lower):
+                #     score += 2
+
+            # Simple check for direct name match if capabilities aren't granular enough
+            if agent_name.lower() == "developeragent" and ("code" in task_description_lower or "develop" in task_description_lower):
+                score += 1
+            elif agent_name.lower() == "testingagent" and ("test" in task_description_lower or "verify" in task_description_lower):
+                score += 1
+            elif agent_name.lower() == "researchagent" and ("research" in task_description_lower or "analyze" in task_description_lower or "technology" in task_description_lower or "stack" in task_description_lower or "technologysuggestionmessage" in task_description_lower):
+                score += 2
+            elif agent_name.lower() == "manageragent" and ("manage" in task_description_lower or "orchestrate" in task_description_lower):
+                 score += 1
+
+            if score > highest_score:
+                highest_score = score
+                best_agent = agent_name
+
+        assigned_agent_obj = None
+        if best_agent:
+            task.assigned_agent = best_agent
+            task.status = "assigned"
+            assigned_agent_obj = self.agents.get(best_agent.lower())
+            print(f"Assigning task {task.task_id} ('{task.description}') to {best_agent} with score {highest_score}")
+            # Pass tech_stack_info if available
+            if tech_stack_info:
+                # Add technology information as a message to the assigned agent's inbox
+                # This assumes the assigned agent will pick it up or it influences its next action
+                if assigned_agent_obj:
+                    assigned_agent_obj.inbox.append(Message(sender=self.name, content=f"Technology Stack Information: {tech_stack_info}", message_type="technology_info"))
+        else:
+            # Fallback to the first agent if no specific match found
+            if self.managed_agents:
+                fallback_agent = self.managed_agents[0]
+                task.assigned_agent = fallback_agent
+                task.status = "assigned"
+                assigned_agent_obj = self.agents.get(fallback_agent.lower())
+                print(f"No specific agent found for task {task.task_id}. Assigning to fallback agent {fallback_agent}.")
+                # Pass tech_stack_info if available for fallback assignment
+                if tech_stack_info and assigned_agent_obj:
+                    assigned_agent_obj.inbox.append(Message(sender=self.name, content=f"Technology Stack Information: {tech_stack_info}", message_type="technology_info"))
             else:
                 print("No agents available to assign task.")
 
@@ -148,13 +239,21 @@ class ManagerAgent(Agent):
             status="pending",
             dependencies=[]
         )
+        # In a more complex scenario, this initial task might come from an external input or a research agent.
+        # For now, we'll hardcode it. If this were a new feature, we'd check for tech_stack_info here.
+        # For example: if 'new feature development' in initial_task.description.lower():
+        #    initial_task.tech_stack_info = "Python, Flask, SQLAlchemy" # Example tech stack
+
         self.task_queue.append(initial_task)
 
+        # Process tasks from the queue
         # Process tasks from the queue
         while self.task_queue:
             task = self.task_queue.pop(0) # Get the next task
             if task.status == "pending":
-                self.assign_task(task) # Use the improved assign_task method
+                # Pass relevant tech stack info if available on the task
+                tech_stack_info = getattr(task, 'tech_stack_info', None)
+                self.assign_task(task, tech_stack_info=tech_stack_info) # Use the improved assign_task method
             elif task.status == "completed":
                 print(f"Task {task.task_id} is already completed.")
             # Note: if task.status is 'assigned', it means it's waiting for execution or result.
@@ -176,33 +275,52 @@ class ManagerAgent(Agent):
             
             # Handle ResultMessage or task completion/result messages
             content_str = str(message.content)
-            if "Task completed:" in content_str or message.sender.lower() in ["developeragent", "testingagent", "securityagent", "researchagent"]:
-                # Attempt to extract task id or content info
-                task_id = None
-                if "Task completed:" in content_str:
-                    try:
-                        task_id = content_str.split("Task completed:")[1].split()[0].strip(",")
-                    except IndexError:
-                        pass
-                
-                if task_id:
-                    for task in self.task_queue:
-                        if task.task_id == task_id:
-                            task.status = "completed"
-                            print(f"Manager received completion for task {task_id}")
-                            break
+            task_id = None
+            tech_stack_info = None
 
-                # If code was generated by a developer agent, automatically queue a testing/security follow-up task
-                if message.sender.lower() == "developeragent":
-                    follow_up_task_id = f"T_{len(self.task_queue) + 1}"
-                    follow_up_task = Task(
-                        task_id=follow_up_task_id,
-                        description=f"Test and verify code produced by {message.sender}.",
-                        status="pending",
-                        dependencies=[]
-                    )
-                    self.task_queue.append(follow_up_task)
-                    print(f"Manager queued follow-up testing task {follow_up_task_id} based on output from {message.sender}.")
+            # Check for technology suggestion messages first
+            if message.message_type == "technology_suggestion":
+                tech_stack_info = content_str
+                # We need to associate this with a future task, perhaps the next task assigned to dev agent
+                # For simplicity, we'll store it temporarily and look for the next 'pending' task for developer.
+                # A more robust solution might involve a dedicated state for tech suggestions.
+                print(f"Manager received technology suggestion: {tech_stack_info}")
+                # We will attempt to assign this to the next developer task if one is pending.
+                # This logic might be better handled when a task is being assigned.
+                # For now, let's assume the process_inbox prepares for the next assign_task call.
+                # We'll check for this during task assignment.
+
+            # Check for task completion or result messages
+            elif "Task completed:" in content_str:
+                try:
+                    task_id = content_str.split("Task completed:")[1].split()[0].strip(",")
+                except IndexError:
+                    pass
+            
+            if task_id:
+                for task in self.task_queue:
+                    if task.task_id == task_id:
+                        task.status = "completed"
+                        print(f"Manager received completion for task {task_id}")
+                        break
+
+            # If code was generated by a developer agent, automatically queue a testing/security follow-up task
+            if message.sender.lower() == "developeragent":
+                follow_up_task_id = f"T_{len(self.task_queue) + 1}"
+                follow_up_task = Task(
+                    task_id=follow_up_task_id,
+                    description=f"Test and verify code produced by {message.sender}.",
+                    status="pending",
+                    dependencies=[]
+                )
+                # If we have a pending tech stack info, attach it to this follow-up task
+                if tech_stack_info:
+                    follow_up_task.tech_stack_info = tech_stack_info
+                    print(f"Manager attached technology suggestion '{tech_stack_info}' to follow-up task {follow_up_task_id}.")
+                    tech_stack_info = None # Clear the suggestion after use
+
+                self.task_queue.append(follow_up_task)
+                print(f"Manager queued follow-up testing task {follow_up_task_id} based on output from {message.sender}.")
         
         self.inbox.clear()
 
