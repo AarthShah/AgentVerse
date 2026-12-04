@@ -8,6 +8,9 @@ The TestingAgent is responsible for generating test cases for code produced by t
 ## Security Agent
 The SecurityAgent performs vulnerability scans and checks code for common security issues to ensure secure application development.
 
+## Developer Agent
+The DeveloperAgent has been enhanced to write more complete and functional code by directly incorporating technology stack suggestions and architectural insights provided by the ResearchAgent. This integration ensures that the generated code aligns with project requirements and best practices, thereby improving the overall quality and speed of the software development process within AgentVerse.
+
 
 ## Today's goal
 Setup Project Structure and Basic Configuration: Initialize the project with a standard directory structure and set up basic configuration files.
