@@ -26,6 +26,10 @@ def main():
     analyzed_tasks = researcher.analyze_requirements()
     print(f"Generated tasks from requirements: {analyzed_tasks}")
 
+    print("Suggesting technology stack for the project requirements...")
+    tech_stack = researcher.suggest_technology_stack("Secure user authentication and API data retrieval.")
+    print(f"Suggested technology stack: {tech_stack}")
+
     # Create sample tasks
     task1 = Task(task_id="1", description="Develop user authentication module.")
     task2 = Task(task_id="2", description="Implement API endpoints for data retrieval.")
@@ -73,9 +77,9 @@ def main():
     print("\nOrchestrating tasks...")
     manager.orchestrate_task(sample_tasks)
 
-    print("\nExecuting sample task with LLM reasoning...")
-    result = manager.run(task1)
-    print(f"LLM-generated output for task '{task1.description}':")
+    print("\nExecuting sample task with LLM reasoning and enhanced developer capabilities...")
+    result = developer.implement_code(task1.description, tech_stack=tech_stack)
+    print(f"LLM-generated implementation output for task '{task1.description}':")
     print(result)
 
     # Demonstrate TestingAgent
