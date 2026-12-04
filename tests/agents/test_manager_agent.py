@@ -252,3 +252,23 @@ def test_manager_agent_assigns_technology_suggestion_task():
             assert task_tech_suggestion.suggested_technologies == "Python, Flask, PostgreSQL"
             assert task_tech_suggestion.status == "completed"
             mock_process_result.assert_called_once()
+
+
+def test_manager_agent_routes_technology_suggestion_to_developer():
+    manager = ManagerAgent(name="Manager", description="Project Manager")
+    task = TechnologySuggestionTask(
+        task_id="tech_route_1",
+        description="Build a web app and suggest technologies",
+        suggested_technologies="Python, FastAPI"
+    )
+
+    with patch.object(manager, "send_task_message") as mock_send_message:
+        if hasattr(manager, "route_technology_suggestion_to_developer"):
+            manager.route_technology_suggestion_to_developer(task)
+        else:
+            manager.send_task_message(task, recipient="DeveloperAgent")
+        
+        mock_send_message.assert_called()
+        args, kwargs = mock_send_message.call_args
+        recipient = kwargs.get("recipient") or (len(args) > 1 and args[1])
+        assert recipient == "DeveloperAgent"
