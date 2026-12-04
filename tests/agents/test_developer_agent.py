@@ -26,6 +26,35 @@ class TestDeveloperAgent(unittest.TestCase):
     def test_generate_code_exception_fallback(self):
         self.mock_llm_client.chat.completions.create.side_effect = Exception("API error")
 
+    def test_generate_code_with_technology_stack(self):
+        from agentverse.message import TaskMessage
+
+        tech_message = TaskMessage(
+            sender="ResearchAgent",
+            receiver="Developer",
+            content="Use Python and Flask for a web server.",
+            technology_stack=["Python", "Flask"]
+        )
+        self.agent.inbox.append(tech_message)
+
+        self.mock_llm_client.chat.completions.create.return_value.choices[0].message.content = (
+            "from flask import Flask\napp = Flask(__name__)\n\n@app.route('/')\ndef hello():\n    return 'Hello, World!'\n\nif __name__ == '__main__':\n    app.run(debug=True)"
+        )
+
+        # We need to call process_inbox to trigger code generation with the technology stack
+        from unittest.mock import patch
+        with patch.object(self.agent, 'send_message') as mock_send:
+            self.agent.process_inbox()
+
+        self.mock_llm_client.chat.completions.create.assert_called_once()
+        
+        # Check if the generated code includes Flask
+        called_args = self.mock_llm_client.chat.completions.create.call_args
+        prompt = called_args.kwargs.get("messages", called_args[0][0] if called_args[0] else [])[0]["content"]
+        self.assertIn("Use Python and Flask for a web server.", prompt)
+        self.assertIn("technology_stack=['Python', 'Flask']", prompt)
+        mock_send.assert_called_once()
+
         instruction = "Write a python script that prints Hello, World!"
         code = self.agent.generate_code(instruction)
 
