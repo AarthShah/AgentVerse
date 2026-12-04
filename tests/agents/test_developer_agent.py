@@ -93,6 +93,64 @@ class TestDeveloperAgent(unittest.TestCase):
         self.assertIn("Create a web endpoint", prompt)
         mock_send.assert_called_once()
 
+    def test_process_inbox_task_message_only(self):
+        from unittest.mock import patch
+        from agentverse.message import TaskMessage
+
+        task_msg = TaskMessage(
+            sender="ManagerAgent",
+            receiver="Developer",
+            content="Create a simple API"
+        )
+        self.agent.inbox = [task_msg]
+
+        self.mock_llm_client.chat.completions.create.return_value.choices[0].message.content = (
+            "def api_func():\n    pass"
+        )
+
+        with patch.object(self.agent, 'send_message') as mock_send:
+            self.agent.process_inbox()
+
+        self.mock_llm_client.chat.completions.create.assert_called_once()
+        # Verify the prompt included only the task description
+        called_args = self.mock_llm_client.chat.completions.create.call_args
+        prompt = called_args.kwargs.get("messages", called_args[0][0] if called_args[0] else [])[0]["content"]
+        self.assertIn("Create a simple API", prompt)
+        self.assertNotIn("technology stack", prompt.lower())
+        mock_send.assert_called_once()
+
+    def test_process_inbox_task_message_with_technology(self):
+        from unittest.mock import patch
+        from agentverse.message import TaskMessage
+        from agentverse.message import TechnologySuggestionMessage
+
+        tech_msg = TechnologySuggestionMessage(
+            sender="ResearchAgent",
+            receiver="Developer",
+            content="Use FastAPI"
+        )
+        task_msg = TaskMessage(
+            sender="ManagerAgent",
+            receiver="Developer",
+            content="Build a user authentication endpoint"
+        )
+        self.agent.inbox = [tech_msg, task_msg]
+
+        self.mock_llm_client.chat.completions.create.return_value.choices[0].message.content = (
+            "from fastapi import FastAPI\napp = FastAPI()"
+        )
+
+        with patch.object(self.agent, 'send_message') as mock_send:
+            self.agent.process_inbox()
+
+        self.mock_llm_client.chat.completions.create.assert_called_once()
+        # Verify the prompt included the technology stack info
+        called_args = self.mock_llm_client.chat.completions.create.call_args
+        prompt = called_args.kwargs.get("messages", called_args[0][0] if called_args[0] else [])[0]["content"]
+        self.assertIn("Use FastAPI", prompt)
+        self.assertIn("Build a user authentication endpoint", prompt)
+        mock_send.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
