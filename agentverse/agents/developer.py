@@ -112,14 +112,21 @@ class DeveloperAgent(Agent):
         if not hasattr(self, "inbox") or not self.inbox:
             return None
         
-        technology_suggestion = None
+        task_description = None
+        context = None
         for message in self.inbox:
             print(f"DeveloperAgent {self.name} processing message from {message.sender}: {message.content}")
-            if isinstance(message, TechnologySuggestionMessage):
-                technology_suggestion = message.content
-        
+            if isinstance(message, TaskMessage):
+                task_description = message.content
+                context = message.context  # Assuming TaskMessage has a context attribute
+            elif isinstance(message, TechnologySuggestionMessage):
+                context = message.content # Preserve existing logic for technology suggestions
+
+        # Clear the inbox after processing
         self.inbox.clear()
-        return technology_suggestion
+
+        # Return both task_description and context for use in generate_code
+        return task_description, context
 
     def run(self, task: Any, *args, **kwargs) -> ResultMessage:
         """Execute code generation for a given task or task message.
