@@ -63,3 +63,18 @@ class TestTestingAgent(unittest.TestCase):
         self.assertIsInstance(result, dict)
         self.assertIn("status", result)
         self.assertIn("details", result)
+
+    def test_report_results(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(llm_client=mock_llm_client)
+        results = [
+            {"test": "test_foo", "status": "PASSED", "details": ""},
+            {"test": "test_bar", "status": "FAILED", "details": "AssertionError"}
+        ]
+        report = agent.report_results(results)
+
+        self.assertIsInstance(report, str)
+        self.assertIn("test_foo", report)
+        self.assertIn("PASSED", report)
+        self.assertIn("test_bar", report)
+        self.assertIn("FAILED", report)
