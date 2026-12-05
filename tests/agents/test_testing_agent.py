@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from agentverse.agents.testing import TestingAgent
+from agentverse.message import ExecuteTestCasesMessage, TestExecutionResultMessage
 
 
 class TestTestingAgent(unittest.TestCase):
@@ -78,3 +79,27 @@ class TestTestingAgent(unittest.TestCase):
         self.assertIn("PASSED", report)
         self.assertIn("test_bar", report)
         self.assertIn("FAILED", report)
+
+    def test_process_inbox_execute_test_cases(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(llm_client=mock_llm_client)
+        
+        # Mock inbox and message sending mechanism if applicable or mock internal methods
+        message = ExecuteTestCasesMessage(
+            sender="DeveloperAgent",
+            recipient="TestingAgent",
+            test_cases=["def test_foo(): assert True"]
+        )
+        agent.inbox = [message]
+
+        agent.execute_test_case = MagicMock(return_value={"status": "PASSED", "details": ""})
+        agent.report_results = MagicMock(return_value="Test Report: PASSED")
+        agent.send_message = MagicMock()
+
+        agent.process_inbox()
+
+        agent.execute_test_case.assert_called_once_with("def test_foo(): assert True")
+        agent.report_results.assert_called_once()
+        agent.send_message.assert_called_once()
+        sent_message = agent.send_message.call_args[0][0]
+        self.assertIsInstance(sent_message, TestExecutionResultMessage)
