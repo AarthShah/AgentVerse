@@ -89,3 +89,29 @@ Generate the test cases below:
         }
         print(f"Test execution result: {result}")
         return result
+
+    def report_results(self, results: List[dict]) -> None:
+        """
+        Reports the results of executed test cases.
+
+        Args:
+            results (List[dict]): A list of dictionaries, where each dictionary
+                                  contains the results of a single test case execution.
+        """
+        print("\n--- Test Execution Report ---")
+        passed_count = 0
+        failed_count = 0
+        for result in results:
+            print(f"\nTest Case:\n{result.get('test_case', 'N/A')}")
+            print(f"Status: {result.get('status', 'N/A')}")
+            print(f"Passed: {result.get('passed', False)}")
+            if result.get('passed', False):
+                passed_count += 1
+            else:
+                failed_count += 1
+            print(f"Output:\n{result.get('output', 'N/A')}")
+        print("\n--- Summary ---")
+        print(f"Total tests executed: {len(results)}")
+        print(f"Passed: {passed_count}")
+        print(f"Failed: {failed_count}")
+        print("-----------------\n")
