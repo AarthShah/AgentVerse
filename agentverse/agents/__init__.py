@@ -3,9 +3,9 @@ from agentverse.agents.research import ResearchAgent
 from agentverse.agents.developer import DeveloperAgent
 from agentverse.agents.testing import TestingAgent
 from agentverse.agents.security import SecurityAgent
-from agentverse.message import Message, TaskMessage, ResultMessage
+from agentverse.message import Message, TaskMessage, ResultMessage, ExecuteTestCasesMessage, TestExecutionResultMessage
 
-__all__ = ["Agent", "ResearchAgent", "DeveloperAgent", "TestingAgent", "SecurityAgent", "Message", "TaskMessage", "ResultMessage"]
+__all__ = ["Agent", "ResearchAgent", "DeveloperAgent", "TestingAgent", "SecurityAgent", "Message", "TaskMessage", "ResultMessage", "ExecuteTestCasesMessage", "TestExecutionResultMessage"]
 
 class Agent(ABC):
     def __init__(self, name: str, description: str):
