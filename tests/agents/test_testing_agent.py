@@ -53,3 +53,13 @@ class TestTestingAgent(unittest.TestCase):
 
         self.assertEqual(result, ["Error generating test cases."])
         mock_llm_client.invoke.assert_called_once()
+
+    def test_execute_test_case(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(llm_client=mock_llm_client)
+        test_case = "def test_foo(): assert foo() == 42"
+        result = agent.execute_test_case(test_case)
+
+        self.assertIsInstance(result, dict)
+        self.assertIn("status", result)
+        self.assertIn("details", result)
