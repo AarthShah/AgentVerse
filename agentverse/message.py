@@ -26,3 +26,17 @@ class ExecuteTestCasesMessage(TaskMessage):
     def __init__(self, sender: str, task_id: str, test_cases: List[Any]):
         super().__init__(sender, task_id, test_cases)
         self.test_cases = test_cases
+
+class TestExecutionResultMessage(TaskMessage):
+    def __init__(
+        self,
+        sender: str,
+        task_id: str,
+        success_count: int,
+        failure_count: int,
+        detailed_reports: Any,
+    ):
+        super().__init__(sender, task_id, detailed_reports)
+        self.success_count = success_count
+        self.failure_count = failure_count
+        self.detailed_reports = detailed_reports
