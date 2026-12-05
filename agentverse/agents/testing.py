@@ -39,34 +39,35 @@ Generate the test cases below:
         """Handle incoming messages."""
         print(f"TestingAgent {self.name} processing message from {message.sender}: {message.content}")
 
-    def process_inbox(self) -> None:
+    def process_inbox(self, message: Any = None) -> None:
         """
         Processes messages in the agent's inbox.
 
         If an 'ExecuteTestCasesMessage' is received, it executes the provided test cases
         and reports the results.
         """
-        # This is a simplified inbox processing. In a real system,
-        # you'd have a proper message queue and type checking.
-        # Assuming message is an object with a 'type' and 'content' attribute.
-        # For demonstration, we'll check if the message object *acts* like an ExecuteTestCasesMessage.
+        if message and getattr(message, "type", None) == "ExecuteTestCasesMessage":
+            test_cases = message.content.get("test_cases", [])
+            if test_cases:
+                results = []
+                for test_case in test_cases:
+                    results.append(self.execute_test_case(test_case))
+                report = self.report_results(results)
 
-        # This part is a placeholder. In a real implementation, you would
-        # retrieve messages from an actual inbox or queue.
-        # For this example, let's assume a message is passed directly.
-        # if message.type == "ExecuteTestCasesMessage":
-        #     test_cases = message.content.get("test_cases", [])
-        #     if test_cases:
-        #         results = []
-        #         for test_case in test_cases:
-        #             results.append(self.execute_test_case(test_case))
-        #         report = self.report_results(results)
-        #         # In a real scenario, send this report back to the orchestrator/manager.
-        #         print(f"Test execution complete. Report sent to orchestrator.")
-        #         # Example: self.send_message(to="ManagerAgent", content=report)
-        #     else:
-        #         print("No test cases provided to execute.")
-        pass # Placeholder as we are not receiving messages directly in this method signature
+                # Send result message
+                result_message = {
+                    "type": "TestExecutionResultMessage",
+                    "content": report,
+                    "sender": self.name,
+                    "receiver": message.sender
+                }
+                self.send_message(to=message.sender, content=result_message)
+            else:
+                print("No test cases provided to execute.")
+
+    def send_message(self, to: str, content: Any) -> None:
+        """Sends a message to another agent."""
+        print(f"Sending message to {to}: {content}")
 
     def run(self, *args: Any, **kwargs: Any) -> Any:
         """Placeholder run method for the testing agent."""
