@@ -1,7 +1,9 @@
-from typing import Optional, Any, List
+import re
+from typing import Optional, Any, List, Tuple
 
 from agentverse.agents import Agent
 from agentverse.task import Task
+from agentverse.utils.vulnerabilities import COMMON_VULNERABILITIES
 
 class SecurityAgent(Agent):
     """Security Agent: Responsible for identifying potential security vulnerabilities.
@@ -44,6 +46,23 @@ class SecurityAgent(Agent):
     def run(self, message: Any) -> None:
         """Receives and processes incoming messages or tasks."""
         print(f"SecurityAgent {self.name} received message: {message}")
+
+    def _detect_vulnerabilities(self, code: str) -> List[Tuple[str, int]]:
+        """Detects common security vulnerabilities in the provided code snippet.
+
+        Args:
+            code (str): The source code string to be scanned.
+
+        Returns:
+            List[Tuple[str, int]]: A list of tuples containing the vulnerability name
+            and the line number of each occurrence.
+        """
+        results = []
+        for vuln_name, pattern in COMMON_VULNERABILITIES.items():
+            for match in re.finditer(pattern, code):
+                line_number = code.count("\n", 0, match.start()) + 1
+                results.append((vuln_name, line_number))
+        return results
 
     def scan_for_vulnerabilities(self, code: str) -> str:
         """Performs a rudimentary scan for common security issues in the provided code.
