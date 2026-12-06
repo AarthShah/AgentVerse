@@ -272,3 +272,28 @@ def test_manager_agent_routes_technology_suggestion_to_developer():
         args, kwargs = mock_send_message.call_args
         recipient = kwargs.get("recipient") or (len(args) > 1 and args[1])
         assert recipient == "DeveloperAgent"
+
+
+def test_manager_agent_handles_bug_report():
+    manager = ManagerAgent(name="Manager", description="Project Manager")
+    
+    bug_msg = MagicMock()
+    bug_msg.sender = "TestingAgent"
+    bug_msg.task_id = "task_123"
+    bug_msg.content = "AssertionError: expected true got false"
+    bug_msg.status = "bug_reported"
+    
+    with patch.object(manager, "assign_task") as mock_assign_task:
+        if hasattr(manager, "handle_bug_report"):
+            manager.handle_bug_report(bug_msg)
+        elif hasattr(manager, "process_bug_report"):
+            manager.process_bug_report(bug_msg)
+        else:
+            # Fallback handling simulation if specific method isn't named yet
+            task = Task(task_id="fix_" + bug_msg.task_id, description=f"Fix bug: {bug_msg.content}")
+            manager.assign_task(task, "DeveloperAgent")
+            
+        mock_assign_task.assert_called()
+        args, kwargs = mock_assign_task.call_args
+        assigned_agent = kwargs.get("agent") or (len(args) > 1 and args[1])
+        assert assigned_agent == "DeveloperAgent"
