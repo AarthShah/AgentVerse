@@ -51,7 +51,10 @@ Generate the test cases below:
             if test_cases:
                 results = []
                 for test_case in test_cases:
-                    results.append(self.execute_test_case(test_case))
+                    execution_result = self.execute_test_case(test_case)
+                    results.append(execution_result)
+                    if not execution_result["passed"]:
+                        self.report_bug(message.sender, test_case, execution_result["output"])
                 report = self.report_results(results)
 
                 # Send result message
@@ -68,6 +71,28 @@ Generate the test cases below:
     def send_message(self, to: str, content: Any) -> None:
         """Sends a message to another agent."""
         print(f"Sending message to {to}: {content}")
+
+    def report_bug(self, to: str, failing_test_case: str, failure_output: str) -> None:
+        """
+        Reports a bug to the manager agent.
+
+        Args:
+            to (str): The recipient agent (usually the Manager Agent).
+            failing_test_case (str): The test case that failed.
+            failure_output (str): The output/error message from the failed test.
+        """
+        bug_report_message = {
+            "type": "BugReportMessage",
+            "content": {
+                "failing_test_case": failing_test_case,
+                "failure_output": failure_output,
+                "reported_by": self.name
+            },
+            "sender": self.name,
+            "receiver": to
+        }
+        print(f"Reporting bug to {to}")
+        self.send_message(to=to, content=bug_report_message)
 
     def run(self, *args: Any, **kwargs: Any) -> Any:
         """Placeholder run method for the testing agent."""
@@ -110,12 +135,21 @@ Generate the test cases below:
         """
         print(f"Executing test case:\n{test_case}")
         # In a real scenario, this would involve subprocess execution and result parsing.
-        # For this simulation, we'll assume all tests pass.
+        # For this simulation, we'll assume all tests pass unless explicitly failed by logic.
+        # In a real scenario, this would involve subprocess execution and result parsing.
+        # For demonstration, we'll simulate a failure if the output contains "FAIL".
+        simulated_output = "Simulated test execution output." # Default output
+        if "FAIL" in test_case: # Simple simulation: if "FAIL" is in the test_case string, consider it a failure
+            simulated_output = "FAIL: Simulated failure in test case."
+            passed = False
+        else:
+            passed = True
+
         result = {
             "test_case": test_case,
             "status": "executed",
-            "passed": True,
-            "output": "Simulated test execution output."
+            "passed": passed,
+            "output": simulated_output
         }
         print(f"Test execution result: {result}")
         return result
