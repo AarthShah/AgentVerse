@@ -3,6 +3,7 @@ from typing import Optional, Any, List, Tuple, Dict
 
 from agentverse.agents import Agent
 from agentverse.task import Task
+from agentverse.message import CodeSubmissionMessage, VulnerabilityReportMessage
 from agentverse.utils.vulnerabilities import COMMON_VULNERABILITIES
 
 class SecurityAgent(Agent):
@@ -39,7 +40,17 @@ class SecurityAgent(Agent):
             return
         
         for message in self.inbox:
-            print(f"SecurityAgent {self.name} processing message from {message.sender}: {message.content}")
+            if isinstance(message, CodeSubmissionMessage):
+                analysis_result = self.analyze_code(message.code)
+                report_message = VulnerabilityReportMessage(
+                    sender=self.name,
+                    recipient=message.sender,
+                    vulnerabilities=analysis_result["vulnerabilities"],
+                    summary=analysis_result["summary"],
+                )
+                self.send_message(message.sender, report_message)
+            else:
+                print(f"SecurityAgent {self.name} processing message from {message.sender}: {message.content}")
         
         self.inbox.clear()
 
