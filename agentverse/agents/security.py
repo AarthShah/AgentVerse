@@ -1,5 +1,5 @@
 import re
-from typing import Optional, Any, List, Tuple
+from typing import Optional, Any, List, Tuple, Dict
 
 from agentverse.agents import Agent
 from agentverse.task import Task
@@ -64,6 +64,32 @@ class SecurityAgent(Agent):
                 results.append((vuln_name, line_number))
         return results
 
+    def analyze_code(self, code: str) -> Dict[str, Any]:
+        """Analyzes the provided source code for security vulnerabilities.
+
+        Calls internal vulnerability detection and builds a structured report
+        dictionary containing vulnerabilities and a summary.
+
+        Args:
+            code (str): The source code string to be analyzed.
+
+        Returns:
+            Dict[str, Any]: A report dictionary with keys 'vulnerabilities' 
+            (list of dicts with 'name' and 'line') and 'summary' (human-readable string).
+        """
+        detected = self._detect_vulnerabilities(code)
+        vulnerabilities = [{"name": vuln_name, "line": line} for vuln_name, line in detected]
+        
+        if vulnerabilities:
+            summary = f"Found {len(vulnerabilities)} potential vulnerability/ies."
+        else:
+            summary = "No vulnerabilities detected."
+
+        return {
+            "vulnerabilities": vulnerabilities,
+            "summary": summary,
+        }
+
     def scan_for_vulnerabilities(self, code: str) -> str:
         """Performs a rudimentary scan for common security issues in the provided code.
 
@@ -77,4 +103,5 @@ class SecurityAgent(Agent):
             str: A report detailing identified vulnerabilities or a status message
             indicating the scan outcome.
         """
-        return "Vulnerability scan not yet implemented."
+        result = self.analyze_code(code)
+        return result["summary"]
