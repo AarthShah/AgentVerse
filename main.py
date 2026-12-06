@@ -97,6 +97,24 @@ def authenticate_user(username, password):
     print("Generated test cases:")
     print(test_cases)
 
+    # Demonstrate Feedback Loop: Bug Reporting and Correction
+    print("\nDemonstrating feedback loop (Testing Agent reporting bug to Manager/Developer)...")
+    bug_report = testing_agent.report_bug(
+        to="Manager",
+        failing_test_case="test_authenticate_user_invalid",
+        failure_output="AssertionError: Expected False for invalid credentials, got True."
+    )
+    print(f"Bug report generated and sent: {bug_report}")
+
+    print("Manager processing inbox and routing bug correction to Developer...")
+    manager.process_inbox()
+    print("Developer processing inbox to fix bug...")
+    developer.process_inbox()
+
+    print("Re-verifying corrected code with Testing Agent...")
+    reverification_result = testing_agent.execute_test_case("test_authenticate_user_invalid")
+    print(f"Re-verification result: {reverification_result}")
+
     # Demonstrate SecurityAgent
     print("\nScanning code for vulnerabilities...")
     scan_results = security_agent.scan_for_vulnerabilities(placeholder_code)
