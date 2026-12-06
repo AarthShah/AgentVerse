@@ -281,14 +281,11 @@ class ManagerAgent(Agent):
             # Check for technology suggestion messages first
             if message.message_type == "technology_suggestion":
                 tech_stack_info = content_str
-                # We need to associate this with a future task, perhaps the next task assigned to dev agent
-                # For simplicity, we'll store it temporarily and look for the next 'pending' task for developer.
-                # A more robust solution might involve a dedicated state for tech suggestions.
                 print(f"Manager received technology suggestion: {tech_stack_info}")
-                # We will attempt to assign this to the next developer task if one is pending.
-                # This logic might be better handled when a task is being assigned.
-                # For now, let's assume the process_inbox prepares for the next assign_task call.
-                # We'll check for this during task assignment.
+
+            # Check for bug report messages
+            elif message.message_type == "bug_report":
+                self.handle_bug_report(message)
 
             # Check for task completion or result messages
             elif "Task completed:" in content_str:
@@ -323,6 +320,30 @@ class ManagerAgent(Agent):
                 print(f"Manager queued follow-up testing task {follow_up_task_id} based on output from {message.sender}.")
         
         self.inbox.clear()
+
+    def handle_bug_report(self, message: Message) -> None:
+        """
+        Handles incoming bug reports from testing agents.
+
+        Extracts bug details and creates a new task for the Developer Agent to fix the bug.
+
+        Args:
+            message (Message): The BugReportMessage containing bug details.
+        """
+        bug_details = message.content
+        print(f"ManagerAgent {self.name} received bug report: {bug_details}")
+
+        # Create a new task for the Developer Agent to fix the bug
+        # This assumes the DeveloperAgent is capable of understanding and fixing bugs described in the message content.
+        new_task_id = f"BUGFIX_{len(self.task_queue) + 1}"
+        fix_task = Task(
+            task_id=new_task_id,
+            description=f"Fix bug reported: {bug_details}",
+            status="pending",
+            dependencies=[]
+        )
+        self.task_queue.append(fix_task)
+        print(f"ManagerAgent {self.name} created a new bug fix task: {new_task_id}")
 
     def run(self, *args, **kwargs):
         """
