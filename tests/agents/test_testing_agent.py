@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 from agentverse.agents.testing import TestingAgent
-from agentverse.message import ExecuteTestCasesMessage, TestExecutionResultMessage
+from agentverse.message import ExecuteTestCasesMessage, TestExecutionResultMessage, BugReportMessage
 
 
 class TestTestingAgent(unittest.TestCase):
@@ -80,11 +80,26 @@ class TestTestingAgent(unittest.TestCase):
         self.assertIn("test_bar", report)
         self.assertIn("FAILED", report)
 
-    def test_process_inbox_execute_test_cases(self):
+    def test_report_bug(self):
         mock_llm_client = MagicMock()
         agent = TestingAgent(llm_client=mock_llm_client)
-        
-        # Mock inbox and message sending mechanism if applicable or mock internal methods
+        failing_test_case = "def test_failing(): assert False"
+        failure_output = "AssertionError: assert False"
+        agent.send_message = MagicMock()
+
+        agent.report_bug(to="ManagerAgent", failing_test_case=failing_test_case, failure_output=failure_output)
+
+        agent.send_message.assert_called_once()
+        sent_message = agent.send_message.call_args[0][0]
+        self.assertIsInstance(sent_message, BugReportMessage)
+        self.assertEqual(sent_message.to, "ManagerAgent")
+        self.assertEqual(sent_message.failing_test_case, failing_test_case)
+        self.assertEqual(sent_message.failure_output, failure_output)
+
+    def test_process_inbox_execute_test_cases_pass(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(llm_client=mock_llm_client)
+
         message = ExecuteTestCasesMessage(
             sender="DeveloperAgent",
             recipient="TestingAgent",
@@ -103,3 +118,31 @@ class TestTestingAgent(unittest.TestCase):
         agent.send_message.assert_called_once()
         sent_message = agent.send_message.call_args[0][0]
         self.assertIsInstance(sent_message, TestExecutionResultMessage)
+        self.assertIn("PASSED", sent_message.content)
+
+    def test_process_inbox_execute_test_cases_fail(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(llm_client=mock_llm_client)
+
+        message = ExecuteTestCasesMessage(
+            sender="DeveloperAgent",
+            recipient="TestingAgent",
+            test_cases=["def test_fail(): assert False"]
+        )
+        agent.inbox = [message]
+
+        agent.execute_test_case = MagicMock(return_value={"status": "FAILED", "details": "AssertionError"})
+        agent.report_results = MagicMock(return_value="Test Report: FAILED")
+        agent.report_bug = MagicMock()
+        agent.send_message = MagicMock()
+
+        agent.process_inbox()
+
+        agent.execute_test_case.assert_called_once_with("def test_fail(): assert False")
+        agent.report_results.assert_called_once()
+        agent.report_bug.assert_called_once()
+        agent.send_message.assert_called_once()
+        sent_bug_report_message = agent.report_bug.call_args[0][0]
+        self.assertIsInstance(sent_bug_report_message, BugReportMessage)
+        self.assertEqual(sent_bug_report_message.failing_test_case, "def test_fail(): assert False")
+        self.assertEqual(sent_bug_report_message.failure_output, "AssertionError")
