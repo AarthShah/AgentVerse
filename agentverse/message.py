@@ -40,3 +40,13 @@ class TestExecutionResultMessage(TaskMessage):
         self.success_count = success_count
         self.failure_count = failure_count
         self.detailed_reports = detailed_reports
+from typing import Dict
+
+class VulnerabilityReportMessage(Message):
+    """Message containing a vulnerability report."""
+
+    type = "vulnerability_report"
+
+    def __init__(self, sender: str, report: Dict[str, Any]):
+        super().__init__(sender, report)
+        self.report = report
