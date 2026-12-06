@@ -45,3 +45,26 @@ Based on the project description for a real-time collaborative code editor, here
 
 This stack provides a robust foundation for building a scalable and efficient real-time collaborative code editing application.
 ```
+
+## Security Agent
+
+The Security Agent is responsible for auditing codebases, performing vulnerability scans, and checking code for common security issues to ensure secure application development.
+
+### Basic Vulnerability Detection
+
+The Security Agent supports detecting a small set of common security vulnerabilities, including:
+- Hardcoded API keys or secrets
+- SQL injection patterns
+- Insecure use of eval or exec
+
+**Example Usage:**
+
+```python
+from agentverse.agents.security import SecurityAgent, SecurityScanMessage
+
+# Assuming 'security_agent' is an instance of SecurityAgent
+code_snippet = "query = f'SELECT * FROM users WHERE username = {username}'"
+message = SecurityScanMessage(code=code_snippet)
+response = security_agent.handle_message(message)
+print(response.content)
+```
