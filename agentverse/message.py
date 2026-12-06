@@ -50,3 +50,14 @@ class VulnerabilityReportMessage(Message):
     def __init__(self, sender: str, report: Dict[str, Any]):
         super().__init__(sender, report)
         self.report = report
+
+class BugReportMessage(Message):
+    """Message containing a bug report."""
+
+    type = "bug_report"
+
+    def __init__(self, sender: str, bug_description: str, affected_code: str, failed_test_case: Any):
+        super().__init__(sender, bug_description)
+        self.bug_description = bug_description
+        self.affected_code = affected_code
+        self.failed_test_case = failed_test_case
