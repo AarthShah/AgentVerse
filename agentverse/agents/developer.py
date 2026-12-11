@@ -56,10 +56,10 @@ class DeveloperAgent(Agent):
         super().__init__(name=name, description=description)
         self.llm_client = llm_client
 
-    def generate_code(self, instruction: str, context: Optional[str] = None, technology_stack: Optional[str] = None, is_bug_fix: bool = False) -> str:
+    def generate_code(self, instruction: str, context: Optional[str] = None, technology_stack: Optional[str] = None, is_bug_fix: bool = False, is_security_fix: bool = False) -> str:
         """Generates or fixes Python code based on a provided instruction string, context, and optional technology stack.
 
-        Formats the instruction, context, and optional technology stack using the predefined code generation or bug fix prompt template,
+        Formats the instruction, context, and optional technology stack using the predefined code generation, bug fix, or security fix prompt template,
         invokes openai.chat.completions.create via the underlying language model client, and returns the cleaned code response.
 
         Args:
@@ -80,7 +80,13 @@ class DeveloperAgent(Agent):
 
         context_str = context if context else "None"
 
-        prompt_template = self.BUG_FIX_PROMPT if is_bug_fix else self.CODE_PROMPT
+        if is_security_fix:
+            prompt_template = self.BUG_FIX_PROMPT  # Reusing BUG_FIX_PROMPT, but could be a dedicated SECURITY_FIX_PROMPT if needed
+        elif is_bug_fix:
+            prompt_template = self.BUG_FIX_PROMPT
+        else:
+            prompt_template = self.CODE_PROMPT
+            
         prompt = prompt_template.format(instruction=instruction, context=context_str, technology_stack=tech_stack_str)
         try:
             response = self.llm_client.chat.completions.create(
@@ -150,16 +156,32 @@ class DeveloperAgent(Agent):
             instruction = getattr(task, "description", str(task))
             task_id = getattr(task, "task_id", None)
 
-        # Differentiate between new feature development and bug correction
+        # Differentiate between new feature development, bug correction, and security vulnerability fixing
+        is_security_fix = False
         is_bug_fix = False
-        if task_description and any(keyword in task_description.lower() for keyword in ["bug", "fix", "error", "fail", "test failure"]):
-            is_bug_fix = True
-        elif isinstance(task, str) and any(keyword in task.lower() for keyword in ["bug", "fix", "error", "fail", "test failure"]):
-            is_bug_fix = True
+
+        if task_description:
+            task_description_lower = task_description.lower()
+            if any(keyword in task_description_lower for keyword in ["security vulnerability", "vulnerability", "exploit", "cve"]):
+                is_security_fix = True
+            elif any(keyword in task_description_lower for keyword in ["bug", "fix", "error", "fail", "test failure"]):
+                is_bug_fix = True
+        elif isinstance(task, str):
+            task_lower = task.lower()
+            if any(keyword in task_lower for keyword in ["security vulnerability", "vulnerability", "exploit", "cve"]):
+                is_security_fix = True
+            elif any(keyword in task_lower for keyword in ["bug", "fix", "error", "fail", "test failure"]):
+                is_bug_fix = True
+        
+        if getattr(task, "task_type", None) == "security_fix" or getattr(task, "type", None) == "security_fix":
+            is_security_fix = True
         elif getattr(task, "task_type", None) == "bug_fix" or getattr(task, "type", None) == "bug_fix":
             is_bug_fix = True
 
-        code = self.generate_code(instruction, context=context, technology_stack=technology_suggestion, is_bug_fix=is_bug_fix)
+        # Prioritize security fixes if both are indicated or if it's ambiguous
+        final_is_bug_fix = is_bug_fix and not is_security_fix
+
+        code = self.generate_code(instruction, context=context, technology_stack=technology_suggestion, is_bug_fix=final_is_bug_fix, is_security_fix=is_security_fix)
         
         result_msg = ResultMessage(
             sender=self.name,
