@@ -282,6 +282,10 @@ class ManagerAgent(Agent):
             if message.message_type == "technology_suggestion":
                 tech_stack_info = content_str
                 print(f"Manager received technology suggestion: {tech_stack_info}")
+        
+            # Handle VulnerabilityReportMessage
+            elif message.message_type == "VulnerabilityReportMessage":
+                self.handle_vulnerability_report(message)
 
             # Check for bug report messages
             elif message.message_type == "bug_report":
@@ -320,6 +324,29 @@ class ManagerAgent(Agent):
                 print(f"Manager queued follow-up testing task {follow_up_task_id} based on output from {message.sender}.")
         
         self.inbox.clear()
+
+    def handle_vulnerability_report(self, message: Message) -> None:
+        """
+        Handles incoming vulnerability reports from security agents.
+
+        Extracts vulnerability details and creates a new task for the Developer Agent to fix the vulnerability.
+
+        Args:
+            message (Message): The VulnerabilityReportMessage containing vulnerability details.
+        """
+        vulnerability_details = message.content
+        print(f"ManagerAgent {self.name} received vulnerability report: {vulnerability_details}")
+
+        # Create a new task for the Developer Agent to fix the vulnerability
+        new_task_id = f"SECFIX_{len(self.task_queue) + 1}"
+        fix_task = Task(
+            task_id=new_task_id,
+            description=f"Fix security vulnerability: {vulnerability_details}",
+            status="pending",
+            dependencies=[]
+        )
+        self.task_queue.append(fix_task)
+        print(f"ManagerAgent {self.name} created a new security fix task: {new_task_id}")
 
     def handle_bug_report(self, message: Message) -> None:
         """
