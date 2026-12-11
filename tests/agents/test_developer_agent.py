@@ -205,6 +205,31 @@ class TestDeveloperAgent(unittest.TestCase):
         self.assertIn("ZeroDivisionError", prompt)
         mock_send.assert_called_once()
 
+    def test_fix_vulnerability(self):
+        from agentverse.message import VulnerabilityReportMessage
+
+        vuln_msg = VulnerabilityReportMessage(
+            sender="SecurityAgent",
+            receiver="Developer",
+            content="Vulnerability found: SQL Injection in user query function",
+            vulnerability_details="Unescaped user input in raw SQL query"
+        )
+        self.agent.inbox = [vuln_msg]
+
+        self.mock_llm_client.chat.completions.create.return_value.choices[0].message.content = (
+            "def get_user(db, username):\n    return db.execute('SELECT * FROM users WHERE username = ?', (username,))"
+        )
+
+        from unittest.mock import patch
+        with patch.object(self.agent, 'send_message') as mock_send:
+            self.agent.process_inbox()
+
+        self.mock_llm_client.chat.completions.create.assert_called_once()
+        called_args = self.mock_llm_client.chat.completions.create.call_args
+        prompt = called_args.kwargs.get("messages", called_args[0][0] if called_args[0] else [])[0]["content"]
+        self.assertIn("SQL Injection", prompt)
+        mock_send.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()
