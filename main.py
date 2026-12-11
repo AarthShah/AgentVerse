@@ -121,6 +121,37 @@ def authenticate_user(username, password):
     print("Security scan results:")
     print(scan_results)
 
+    # Demonstrate Security Feedback Loop: Vulnerability Reporting and Correction
+    print("\nDemonstrating security feedback loop (Security Agent reporting vulnerability to Manager/Developer)...")
+    security_report = security_agent.report_vulnerability(
+        to="Manager",
+        vulnerability_description="Potential hardcoded credentials found in authenticate_user.",
+        recommendation="Use environment variables or secure vault for credentials."
+    )
+    print(f"Security report generated and sent: {security_report}")
+
+    print("Manager processing inbox and routing security correction to Developer...")
+    manager.process_inbox()
+    print("Developer processing inbox to fix security issue...")
+    developer.process_inbox()
+
+    print("Security Agent reporting vulnerability to Manager...")
+    security_report = security_agent.report_vulnerability(
+        to="Manager",
+        vulnerability_description="Potential hardcoded credentials found in authenticate_user.",
+        recommendation="Use environment variables or secure vault for credentials."
+    )
+    print(f"Security report generated and sent: {security_report}")
+
+    print("Manager processing inbox and routing security correction to Developer...")
+    manager.process_inbox()
+    print("Developer processing inbox to fix security issue...")
+    developer.process_inbox()
+
+    print("Re-scanning corrected code with Security Agent...")
+    rescan_results = security_agent.scan_for_vulnerabilities(placeholder_code)
+    print(f"Re-scan results: {rescan_results}")
+
     print("Task orchestration complete.")
 
 if __name__ == "__main__":
