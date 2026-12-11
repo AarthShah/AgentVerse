@@ -109,6 +109,11 @@ class SecurityAgent(Agent):
         
         if vulnerabilities:
             summary = f"Found {len(vulnerabilities)} potential vulnerability/ies."
+            for vuln in vulnerabilities:
+                self.report_vulnerability(
+                    vulnerability_description=f"Vulnerability '{vuln['name']}' detected on line {vuln['line']}.",
+                    code=code,
+                )
         else:
             summary = "No vulnerabilities detected."
 
