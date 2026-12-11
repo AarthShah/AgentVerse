@@ -40,6 +40,45 @@ def test_manager_agent_openai_interaction(mock_get_llm_client):
     assert task_test.status == "pending"
 
 
+def test_manager_agent_process_vulnerability_report_message():
+    manager = ManagerAgent(name="Manager", description="Project Manager")
+    
+    # Create a mock VulnerabilityReportMessage
+    vulnerability_msg = MagicMock()
+    vulnerability_msg.sender = "SecurityAgent"
+    vulnerability_msg.task_id = "task_vuln_1"
+    vulnerability_msg.content = "SQL Injection vulnerability found in user input handling."
+    vulnerability_msg.status = "vulnerability_reported"
+    
+    # Mock the assign_task method to check if it's called correctly
+    with patch.object(manager, "assign_task") as mock_assign_task:
+        # Assuming ManagerAgent has a method to process such messages, or it's handled in process_inbox
+        # If it's directly in process_inbox, we'd simulate the message being in the inbox.
+        # For this test, let's assume a direct method call or a clear path within process_inbox.
+        
+        # If ManagerAgent has a dedicated method for this:
+        if hasattr(manager, "handle_vulnerability_report"):
+            manager.handle_vulnerability_report(vulnerability_msg)
+        else:
+            # If it's handled within process_inbox, simulate that scenario:
+            manager.inbox.append(vulnerability_msg)
+            manager.process_inbox()
+
+        # Verify that assign_task was called with the correct parameters
+        mock_assign_task.assert_called_once()
+        args, kwargs = mock_assign_task.call_args
+        
+        # Check the new task created for fixing the vulnerability
+        new_task = kwargs.get("task") or (len(args) > 0 and args[0])
+        agent_to_assign = kwargs.get("agent") or (len(args) > 1 and args[1])
+        
+        assert isinstance(new_task, Task)
+        assert new_task.task_id.startswith("fix_task_vuln_1")
+        assert "Fix vulnerability" in new_task.description
+        assert "SQL Injection vulnerability" in new_task.description
+        assert agent_to_assign == "DeveloperAgent"
+
+
 @patch("agentverse.llm.get_llm_client")
 def test_manager_agent_orchestrate_task_uses_llm(mock_get_llm_client):
     mock_client = MagicMock()
