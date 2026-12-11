@@ -8,6 +8,12 @@ The TestingAgent is responsible for generating test cases for code produced by t
 ## Security Agent
 The SecurityAgent performs vulnerability scans and checks code for common security issues to ensure secure application development. It includes a basic vulnerability detection feature that identifies common security issues such as hardcoded secrets, SQL injection patterns, and insecure deserialization.
 
+## Security Feedback Loop
+AgentVerse includes an automated security feedback loop for vulnerability remediation:
+- **SecurityAgent**: Scans generated code for vulnerabilities and reports any identified security issues.
+- **ManagerAgent**: Receives vulnerability reports from the `SecurityAgent` and coordinates the fixing process by dispatching tasks to the development team.
+- **DeveloperAgent**: Receives the vulnerability details and code context to address and patch the reported security issues.
+
 ## Developer Agent
 The DeveloperAgent has been enhanced to write more complete and functional code by directly incorporating technology stack suggestions and architectural insights provided by the ResearchAgent. This integration ensures that the generated code aligns with project requirements and best practices, thereby improving the overall quality and speed of the software development process within AgentVerse.
 
