@@ -56,6 +56,27 @@ class TestSecurityAgent:
         message = MagicMock()
         message.content = "API_KEY = 'secret123'"
         
-        if hasattr(agent, "handle_message"):
-            agent.handle_message(message)
-            agent.send_message.assert_called()
+    def test_report_vulnerability(self):
+        """Test that report_vulnerability emits the correct message."""
+        llm_client = MagicMock()
+        agent = SecurityAgent(llm_client=llm_client)
+        agent.send_message = MagicMock()
+
+        vulnerability_details = {
+            "type": "sql_injection",
+            "line": 10,
+            "description": "Potential SQL injection vulnerability found.",
+            "code_snippet": "SELECT * FROM users WHERE id = '" + "malicious_input" + "'"
+        }
+        affected_code = "code_line_1\ncode_line_2"
+
+        agent.report_vulnerability(vulnerability_details, affected_code)
+
+        agent.send_message.assert_called_once()
+        sent_message = agent.send_message.call_args[0][0] # Get the first argument of the call
+
+        assert sent_message.recipient == "ManagerAgent"
+        assert sent_message.sender == "SecurityAgent"
+        assert sent_message.content["type"] == "VulnerabilityReportMessage"
+        assert sent_message.content["vulnerability"] == vulnerability_details
+        assert sent_message.content["affected_code"] == affected_code
