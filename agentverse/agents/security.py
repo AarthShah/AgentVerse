@@ -54,6 +54,22 @@ class SecurityAgent(Agent):
         
         self.inbox.clear()
 
+    def report_vulnerability(self, vulnerability_description: str, code: str) -> None:
+        """Reports a detected vulnerability to the manager agent.
+
+        Args:
+            vulnerability_description (str): A description of the vulnerability.
+            code (str): The code snippet containing the vulnerability.
+        """
+        report_message = VulnerabilityReportMessage(
+            sender=self.name,
+            recipient="ManagerAgent",  # Assuming ManagerAgent is the recipient
+            vulnerabilities=[{"name": "vulnerability", "line": 0, "description": vulnerability_description}], # Simplified for now
+            summary=f"Potential vulnerability detected in code:\n{code}\nDescription: {vulnerability_description}",
+        )
+        self.send_message(report_message.recipient, report_message)
+
+
     def run(self, message: Any) -> None:
         """Receives and processes incoming messages or tasks."""
         print(f"SecurityAgent {self.name} received message: {message}")
