@@ -28,10 +28,10 @@ The DeveloperAgent has been enhanced to write more complete and functional code 
 
 
 ## Today's goal
-Setup Project Structure and Basic Configuration: Initialize the project with a standard directory structure and set up basic configuration files.
+Develop Basic CLI for Project Initiation: Create a command-line interface to start a new AgentVerse project with initial requirements.
 
 
 ## Do this now
-Create the root directory for the project and a README.md file. The README should briefly introduce AgentVerse and its purpose, setting the stage for the project's goals.
+Add documentation for the CLI in docs/README.md under a new “CLI – Project Initiation” heading. Explain the command‑line options, the folder structure created, and how to customize the template later.
 
 Rules: write production-quality code that fits the existing style, keep the change focused on this step only, update/add tests when it makes sense, do not touch unrelated files, do not add comments mentioning AI or assistants. For regex character classes in Python 3.14+, always escape hyphens or put them at the end (e.g. [\s.-] not [\s-.]).
