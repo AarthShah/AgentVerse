@@ -2,6 +2,15 @@
 AgentVerse is an AI-powered platform where specialized agents collaboratively develop software applications. It aims to automate the complete software development lifecycle by having agents for management, research, development, testing, and security work together.
 Tech stack: Python, LangChain, OpenAI API, Docker
 
+## Getting Started
+To start a new AgentVerse project with initial requirements, invoke the CLI as follows:
+```bash
+python -m agentverse.cli --name MyApp --requirements "flask,sqlalchemy"
+```
+
+### Generated Project Layout
+When you run the CLI, it generates a project directory structure containing initial configuration files, requirements, and source code setup for your new application.
+
 ## Testing Agent
 The TestingAgent is responsible for generating test cases for code produced by the DeveloperAgent. It ensures code quality and functionality by creating a suite of tests.
 
