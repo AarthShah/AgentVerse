@@ -91,3 +91,33 @@ class TestManagerAgent(AgentTestBase):
         # Verify that independent or dependent task assignment sequence respects dependencies
         next_task = manager.get_next_task()
         assert next_task["id"] == task1["id"]
+
+    def test_handle_vulnerability_report(self):
+        manager = ManagerAgent(name="Manager", description="Project Manager")
+        vulnerability_report_content = {
+            "type": "vulnerability_report",
+            "payload": {
+                "vulnerability": "SQL Injection",
+                "details": "Unsanitized input in query parameter",
+                "reporter": "SecurityAgent"
+            }
+        }
+
+        class MockVulnerabilityReportMessage:
+            def __init__(self, content):
+                self.content = content
+
+        mock_vuln_message = MockVulnerabilityReportMessage(content=vulnerability_report_content)
+
+        response = manager.process_inbox(message=mock_vuln_message)
+
+        assert response is not None
+        assert "id" in response
+        assert "assignee" in response
+        assert "project" in response
+        assert "dependencies" in response
+        assert response["project"]["name"] == "Security Vulnerability Fix"
+        assert "SQL Injection" in response["project"]["description"]
+        assert "Unsanitized input in query parameter" in response["project"]["description"]
+        assert response["assignee"] == "DeveloperAgent"
+        assert len(response["dependencies"]) == 0
