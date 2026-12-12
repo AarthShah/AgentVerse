@@ -47,6 +47,35 @@ class TestManagerAgent(AgentTestBase):
         assert response["project"]["name"] == "New Feature"
         assert response["project"]["description"] == "Implement user authentication"
 
+    def test_handle_bug_report(self):
+        manager = ManagerAgent(name="Manager", description="Project Manager")
+        bug_report_content = {
+            "type": "bug_report",
+            "payload": {
+                "failing_test_case": "test_login_failure",
+                "failure_output": "AssertionError: Expected login success, got failure.",
+                "reporter": "TestingAgent"
+            }
+        }
+
+        class MockBugReportMessage:
+            def __init__(self, content):
+                self.content = content
+
+        mock_bug_report_message = MockBugReportMessage(content=bug_report_content)
+
+        response = manager.process_inbox(message=mock_bug_report_message)
+
+        assert response is not None
+        assert "id" in response
+        assert "assignee" in response
+        assert "project" in response
+        assert "dependencies" in response
+        assert response["project"]["name"] == "Bug Fix"
+        assert "Bug fix for: test_login_failure" in response["project"]["description"]
+        assert response["assignee"] == "DeveloperAgent" # Assuming DeveloperAgent is the default assignee for bug fixes
+        assert len(response["dependencies"]) == 0 # Assuming bug fixes don't have dependencies initially
+
     def test_task_dependencies(self):
         manager = ManagerAgent(name="Manager", description="Project Manager")
         task1 = manager.create_task(project_context={"name": "Task 1", "description": "Foundation"})
