@@ -1,3 +1,6 @@
+import os
+import subprocess
+import tempfile
 import unittest
 from agentverse.agents.developer import DeveloperAgent
 from agentverse.agents.manager import ManagerAgent
@@ -40,3 +43,23 @@ class TestSecurityFeedbackLoop(unittest.TestCase):
         
         # Verify that the developer has received the task (implicit in the flow)
         # In a real scenario, we would check the developer's task queue or state.
+
+    def test_cli_project_init(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            orig_dir = os.getcwd()
+            try:
+                os.chdir(tmpdir)
+                result = subprocess.run(
+                    ['python', '-m', 'agentverse.cli', '--name', 'sample', '--requirements', 'req1,req2'],
+                    capture_output=True,
+                    text=True
+                )
+                self.assertEqual(result.returncode, 0, f"CLI failed with output: {result.stdout} stderr: {result.stderr}")
+                project_path = os.path.join(tmpdir, 'sample')
+                self.assertTrue(os.path.isdir(project_path), "Expected project folder was not created.")
+                # Verify expected files exist in the project folder
+                expected_files = ['requirements.txt', 'project.json']
+                for filename in expected_files:
+                    self.assertTrue(os.path.exists(os.path.join(project_path, filename)), f"Expected file {filename} missing.")
+            finally:
+                os.chdir(orig_dir)
