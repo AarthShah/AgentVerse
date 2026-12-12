@@ -1,0 +1,29 @@
+import argparse
+from typing import List
+
+from agentverse.project_initializer import ProjectInitializer
+
+
+def create_project(project_name: str, requirements: List[str]) -> None:
+    """Create a new AgentVerse project with initial requirements."""
+    initializer = ProjectInitializer(project_name=project_name, requirements=requirements)
+    initializer.initialize()
+    print(f"Project '{project_name}' successfully initialized.")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Initialize a new AgentVerse project.")
+    parser.add_argument("--name", required=True, help="Name of the project")
+    parser.add_argument(
+        "--requirements",
+        required=True,
+        help="Comma-separated list of project requirements",
+    )
+
+    args = parser.parse_args()
+    requirements_list = [req.strip() for req in args.requirements.split(",") if req.strip()]
+    create_project(project_name=args.name, requirements=requirements_list)
+
+
+if __name__ == "__main__":
+    main()
