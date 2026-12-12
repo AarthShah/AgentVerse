@@ -46,3 +46,19 @@ class TestManagerAgent(AgentTestBase):
         assert "project" in response
         assert response["project"]["name"] == "New Feature"
         assert response["project"]["description"] == "Implement user authentication"
+
+    def test_task_dependencies(self):
+        manager = ManagerAgent(name="Manager", description="Project Manager")
+        task1 = manager.create_task(project_context={"name": "Task 1", "description": "Foundation"})
+        task2 = manager.create_task(
+            project_context={"name": "Task 2", "description": "Depends on Task 1"},
+            dependencies=[task1["id"]]
+        )
+
+        assert task2 is not None
+        assert "dependencies" in task2
+        assert task1["id"] in task2["dependencies"]
+        
+        # Verify that independent or dependent task assignment sequence respects dependencies
+        next_task = manager.get_next_task()
+        assert next_task["id"] == task1["id"]
