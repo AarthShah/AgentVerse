@@ -7,8 +7,20 @@ from agentverse.llm import get_llm_client
 from agentverse.message import TaskMessage
 from agentverse.task import Task
 
+import argparse
+
 def main():
+    parser = argparse.ArgumentParser(description="AgentVerse Project Initiation CLI")
+    parser.add_argument("--requirement", type=str, action="append", help="Initial user requirement or user story")
+    parser.add_argument("--description", type=str, default="Secure user authentication and API data retrieval.", help="Project description")
+    args = parser.parse_args()
+
     print("AgentVerse is starting...")
+
+    user_stories = args.requirement if args.requirement else [
+        "As a user, I want to securely log in with my username and password.",
+        "As a user, I want to retrieve my account profile data via an API endpoint."
+    ]
 
     # Instantiate the ResearchAgent and analyze requirements
     llm_client = get_llm_client()
@@ -16,10 +28,7 @@ def main():
         name="Researcher",
         description="Analyzes project requirements and user stories.",
         llm_client=llm_client,
-        user_stories=[
-            "As a user, I want to securely log in with my username and password.",
-            "As a user, I want to retrieve my account profile data via an API endpoint."
-        ]
+        user_stories=user_stories
     )
 
     print("Analyzing project requirements and user stories...")
@@ -27,7 +36,7 @@ def main():
     print(f"Generated tasks from requirements: {analyzed_tasks}")
 
     print("Suggesting technology stack for the project requirements...")
-    tech_stack = researcher.suggest_technology_stack("Secure user authentication and API data retrieval.")
+    tech_stack = researcher.suggest_technology_stack(args.description)
     print(f"Suggested technology stack: {tech_stack}")
 
     # Create sample tasks
