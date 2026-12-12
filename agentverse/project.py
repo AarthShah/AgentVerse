@@ -6,12 +6,18 @@ from pathlib import Path
 class ProjectInitializer:
     """Initializes a new AgentVerse project with initial requirements and configuration."""
 
-    def __init__(self, project_name: str, requirements: str):
+    project_name: str
+    requirements: str
+    project_dir: Path
+
+    def __init__(self, project_name: str, requirements: str) -> None:
+        """Initialize the ProjectInitializer with a project name and requirements."""
         self.project_name = project_name
         self.requirements = requirements
         self.project_dir = Path("./projects") / self.project_name
 
     def initialize(self) -> None:
+        """Create the project directory, README, environment file, and requirements file."""
         if self.project_dir.exists():
             raise FileExistsError(f"Project directory already exists: {self.project_dir}")
 
