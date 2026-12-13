@@ -133,6 +133,53 @@ class TestResearchAgent(unittest.TestCase):
             self.assertIsInstance(result, list)
             self.assertEqual(len(result), 0)
 
+    def test_research_agent_analyze_requirements_malformed_input(self, mock_get_llm_client):
+        """
+        Test that analyze_requirements handles malformed JSON input gracefully.
+        """
+        mock_client = MagicMock()
+        mock_get_llm_client.return_value = mock_client
+
+        # Configure mock LLM response with malformed JSON
+        mock_response_analyze = MagicMock()
+        mock_response_analyze.choices = [MagicMock(message=MagicMock(content='[{"task_id": "task-1", "description": "Implement login"}]invalid json'))]
+        mock_client.chat.completions.create.side_effect = [mock_response_analyze]
+
+        agent = ResearchAgent(
+            name="ResearchAgent",
+            description="Analyzes project requirements and user stories.",
+            user_stories=["As a user, I want to log in."]
+        )
+
+        result = agent.analyze_requirements()
+        self.assertIsInstance(result, list)
+        self.assertEqual(len(result), 0)
+
+    def test_research_agent_suggest_technology_stack_malformed_input(self, mock_get_llm_client):
+        """
+        Test that suggest_technology_stack handles malformed JSON input gracefully.
+        """
+        mock_client = MagicMock()
+        mock_get_llm_client.return_value = mock_client
+
+        # Configure mock LLM response with malformed JSON
+        mock_response_suggest = MagicMock()
+        mock_response_suggest.choices = [MagicMock(message=MagicMock(content='["FastAPI", "SQLAlchemy", "Alembic"]invalid json'))]
+        mock_client.chat.completions.create.side_effect = [mock_response_suggest]
+
+        agent = ResearchAgent(
+            name="ResearchAgent",
+            description="Analyzes project requirements and user stories.",
+            user_stories=[]
+        )
+
+        project_description = "A web application with a RESTful API and a PostgreSQL database."
+        message = TechnologySuggestionMessage(content=project_description)
+        result = agent.handle_message(message)
+
+        self.assertIsInstance(result, list)
+        self.assertEqual(len(result), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
