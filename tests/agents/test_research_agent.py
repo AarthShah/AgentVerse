@@ -79,6 +79,36 @@ class TestResearchAgent(unittest.TestCase):
             self.assertIn("Node.js", result)
             self.assertIn("Express", result)
 
+    @patch("agentverse.agents.research.get_llm_client")
+    def test_research_agent_process_message(self, mock_get_llm_client):
+        """
+        Test that process_message correctly handles different message types.
+        """
+        mock_client = MagicMock()
+        mock_get_llm_client.return_value = mock_client
+
+        agent = ResearchAgent(
+            name="ResearchAgent",
+            description="Analyzes project requirements and user stories.",
+            user_stories=["As a user, I want to log in."]
+        )
+
+        # Mock internal methods
+        mock_analyze_requirements = MagicMock()
+        mock_identify_technologies = MagicMock()
+        agent.analyze_requirements = mock_analyze_requirements
+        agent.identify_technologies = mock_identify_technologies
+
+        # Test with TechnologySuggestionMessage
+        project_description = "A web application with a RESTful API."
+        tech_message = TechnologySuggestionMessage(content=project_description)
+        agent.process_message(tech_message)
+        mock_identify_technologies.assert_called_once_with(project_description)
+
+        # Test with a generic Message (should trigger analyze_requirements)
+        requirement_message = Message(content="Analyze project requirements.")
+        agent.process_message(requirement_message)
+        mock_analyze_requirements.assert_called_once()
 
     def test_research_agent_analyze_requirements_with_no_user_stories(self):
         """
