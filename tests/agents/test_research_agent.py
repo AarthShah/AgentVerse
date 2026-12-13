@@ -51,6 +51,35 @@ class TestResearchAgent(unittest.TestCase):
             self.assertIn("SQLAlchemy", result)
             self.assertIn("Alembic", result)
 
+    def test_research_agent_identify_technologies(self):
+        """
+        Test that identify_technologies returns a list of technologies for a given project description.
+        """
+        with patch("agentverse.agents.research.get_llm_client") as mock_get_llm_client:
+            mock_client = MagicMock()
+            mock_get_llm_client.return_value = mock_client
+
+            # Configure mock LLM response for identify_technologies
+            mock_response_identify = MagicMock()
+            mock_response_identify.choices = [MagicMock(message=MagicMock(content='["React", "Node.js", "Express"]'))]
+            mock_client.chat.completions.create.side_effect = [mock_response_identify]
+
+            agent = ResearchAgent(
+                name="ResearchAgent",
+                description="Analyzes project requirements and user stories.",
+                user_stories=[]
+            )
+
+            project_description = "A front-end application with a server-side API."
+            result = agent.identify_technologies(project_description)
+
+            self.assertIsInstance(result, list)
+            self.assertEqual(len(result), 3)
+            self.assertIn("React", result)
+            self.assertIn("Node.js", result)
+            self.assertIn("Express", result)
+
+
     def test_research_agent_analyze_requirements_with_no_user_stories(self):
         """
         Test that analyze_requirements returns an empty list when there are no user stories.
