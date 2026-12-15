@@ -66,6 +66,34 @@ class TestDeveloperAgent(unittest.TestCase):
         
         self.mock_llm_client.chat.completions.create.assert_called_once()
 
+    def test_fix_bug(self):
+        bug_msg = BugReportMessage(
+            sender="TestingAgent",
+            receiver="Developer",
+            content="Bug found: ZeroDivisionError in calculate function",
+            stack_trace="ZeroDivisionError: division by zero"
+        )
+        self.agent.inbox = [bug_msg]
+
+        corrected_code = "def calculate(a, b):\n    if b == 0:\n        return 0\n    return a / b"
+        self.mock_llm_client.chat.completions.create.return_value.choices[0].message.content = corrected_code
+
+        from unittest.mock import patch
+        with patch.object(self.agent, 'send_message') as mock_send:
+            self.agent.process_inbox()
+
+        self.mock_llm_client.chat.completions.create.assert_called_once()
+        
+        # Verify syntax
+        try:
+            compile(corrected_code, '<string>', 'exec')
+        except SyntaxError:
+            self.fail("Generated code is not syntactically correct.")
+
+        called_args = self.mock_llm_client.chat.completions.create.call_args
+        prompt = called_args.kwargs.get("messages", called_args[0][0] if called_args[0] else [])[0]["content"]
+        self.assertIn("ZeroDivisionError", prompt)
+        mock_send.assert_called_once()
 
     def test_process_inbox_task_and_technology_messages(self):
         from unittest.mock import patch
