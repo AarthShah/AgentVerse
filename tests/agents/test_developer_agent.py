@@ -30,6 +30,15 @@ class TestDeveloperAgent(unittest.TestCase):
         self.assertEqual(code, "# Placeholder code\npass")
         self.mock_llm_client.chat.completions.create.assert_called_once()
 
+    def test_generate_code_malformed_input(self):
+        self.mock_llm_client.chat.completions.create.return_value.choices[0].message.content = (
+            "def broken_function(:\n    syntax error here"
+        )
+        instruction = "Write a broken function"
+        code = self.agent.generate_code(instruction)
+        self.assertEqual(code, "def broken_function(:\n    syntax error here")
+        self.mock_llm_client.chat.completions.create.assert_called_once()
+
     def test_generate_code_with_class_definition(self):
         self.mock_llm_client.chat.completions.create.return_value.choices[0].message.content = (
             "class MyClass:\n    def __init__(self, value):\n        self.value = value\n\n    def get_value(self):\n        return self.value"
