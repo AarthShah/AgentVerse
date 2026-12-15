@@ -30,6 +30,24 @@ class TestDeveloperAgent(unittest.TestCase):
         self.assertEqual(code, "# Placeholder code\npass")
         self.mock_llm_client.chat.completions.create.assert_called_once()
 
+    def test_generate_code_syntax_check(self):
+        self.mock_llm_client.chat.completions.create.return_value.choices[0].message.content = (
+            "def my_function():\n    print('This is a valid function.')"
+        )
+        instruction = "Define a simple Python function."
+        code = self.agent.generate_code(instruction)
+        
+        # Assert that the generated code is a string
+        self.assertIsInstance(code, str)
+        
+        # Attempt to compile the code to check for syntax errors
+        try:
+            compile(code, '<string>', 'exec')
+        except SyntaxError:
+            self.fail("Generated code has a syntax error.")
+        
+        self.mock_llm_client.chat.completions.create.assert_called_once()
+
 
     def test_generate_code_with_technology_stack(self):
         tech_message = TechnologySuggestionMessage(
