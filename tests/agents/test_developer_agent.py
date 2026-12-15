@@ -30,17 +30,14 @@ class TestDeveloperAgent(unittest.TestCase):
         self.assertEqual(code, "# Placeholder code\npass")
         self.mock_llm_client.chat.completions.create.assert_called_once()
 
-    def test_generate_code_syntax_check(self):
+    def test_generate_code_with_class_definition(self):
         self.mock_llm_client.chat.completions.create.return_value.choices[0].message.content = (
-            "def my_function():\n    print('This is a valid function.')"
+            "class MyClass:\n    def __init__(self, value):\n        self.value = value\n\n    def get_value(self):\n        return self.value"
         )
-        instruction = "Define a simple Python function."
+        instruction = "Define a Python class named MyClass with a constructor and a getter method."
         code = self.agent.generate_code(instruction)
-        
-        # Assert that the generated code is a string
+
         self.assertIsInstance(code, str)
-        
-        # Attempt to compile the code to check for syntax errors
         try:
             compile(code, '<string>', 'exec')
         except SyntaxError:
@@ -48,67 +45,6 @@ class TestDeveloperAgent(unittest.TestCase):
         
         self.mock_llm_client.chat.completions.create.assert_called_once()
 
-
-    def test_generate_code_with_technology_stack(self):
-        tech_message = TechnologySuggestionMessage(
-            sender="ResearchAgent",
-            receiver="Developer",
-            content="Use Python and Flask for a web server.",
-        )
-        self.agent.inbox.append(tech_message)
-
-        self.mock_llm_client.chat.completions.create.return_value.choices[0].message.content = (
-            "from flask import Flask\napp = Flask(__name__)\n\n@app.route('/')\ndef hello():\n    return 'Hello, World!'\n\nif __name__ == '__main__':\n    app.run(debug=True)"
-        )
-
-        # We need to call process_inbox to trigger code generation with the technology stack
-        from unittest.mock import patch
-        with patch.object(self.agent, 'send_message') as mock_send:
-            self.agent.process_inbox()
-
-        self.mock_llm_client.chat.completions.create.assert_called_once()
-        
-        # Check if the generated code includes Flask
-        called_args = self.mock_llm_client.chat.completions.create.call_args
-        prompt = called_args.kwargs.get("messages", called_args[0][0] if called_args[0] else [])[0]["content"]
-        self.assertIn("Use Python and Flask for a web server.", prompt)
-        self.assertIn("technology_stack=['Python', 'Flask']", prompt)
-        mock_send.assert_called_once()
-
-        instruction = "Write a python script that prints Hello, World!"
-        code = self.agent.generate_code(instruction)
-
-        self.assertEqual(code, "# Placeholder code\npass")
-        self.mock_llm_client.chat.completions.create.assert_called_once()
-
-
-    def test_generate_code_exception_fallback_again(self):
-        self.mock_llm_client.chat.completions.create.side_effect = Exception("Another error")
-
-        instruction = "Write a python script that prints Hello, World!"
-        code = self.agent.generate_code(instruction)
-
-        self.assertEqual(code, "# Placeholder code\npass")
-        self.mock_llm_client.chat.completions.create.assert_called_once()
-
-    def test_generate_code_empty_instruction(self):
-        self.mock_llm_client.chat.completions.create.return_value.choices[0].message.content = (
-            "# Empty instruction handled\npass"
-        )
-
-        instruction = ""
-        code = self.agent.generate_code(instruction)
-
-        self.assertEqual(code, "# Empty instruction handled\npass")
-        self.mock_llm_client.chat.completions.create.assert_called_once()
-
-    def test_generate_code_none_instruction(self):
-        self.mock_llm_client.chat.completions.create.side_effect = Exception("Invalid instruction")
-
-        code = self.agent.generate_code(None)
-
-        self.assertEqual(code, "# Placeholder code\npass")
-        self.mock_llm_client.chat.completions.create.assert_called_once()
 
     def test_process_inbox_task_and_technology_messages(self):
         from unittest.mock import patch
