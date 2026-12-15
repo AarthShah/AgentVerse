@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock
 from agentverse.agents.developer import DeveloperAgent
-
+from agentverse.message import TaskMessage, BugReportMessage, VulnerabilityReportMessage, TechnologySuggestionMessage
 
 class TestDeveloperAgent(unittest.TestCase):
     def setUp(self):
@@ -25,15 +25,17 @@ class TestDeveloperAgent(unittest.TestCase):
 
     def test_generate_code_exception_fallback(self):
         self.mock_llm_client.chat.completions.create.side_effect = Exception("API error")
+        instruction = "Write a python script that prints Hello, World!"
+        code = self.agent.generate_code(instruction)
+        self.assertEqual(code, "# Placeholder code\npass")
+        self.mock_llm_client.chat.completions.create.assert_called_once()
+
 
     def test_generate_code_with_technology_stack(self):
-        from agentverse.message import TaskMessage
-
-        tech_message = TaskMessage(
+        tech_message = TechnologySuggestionMessage(
             sender="ResearchAgent",
             receiver="Developer",
             content="Use Python and Flask for a web server.",
-            technology_stack=["Python", "Flask"]
         )
         self.agent.inbox.append(tech_message)
 
@@ -92,8 +94,7 @@ class TestDeveloperAgent(unittest.TestCase):
 
     def test_process_inbox_task_and_technology_messages(self):
         from unittest.mock import patch
-        from agentverse.message import TaskMessage, TechnologySuggestionMessage
-
+        
         # Setup messages in inbox
         tech_msg = TechnologySuggestionMessage(
             sender="ResearchAgent",
@@ -124,8 +125,7 @@ class TestDeveloperAgent(unittest.TestCase):
 
     def test_process_inbox_task_message_only(self):
         from unittest.mock import patch
-        from agentverse.message import TaskMessage
-
+        
         task_msg = TaskMessage(
             sender="ManagerAgent",
             receiver="Developer",
@@ -150,9 +150,7 @@ class TestDeveloperAgent(unittest.TestCase):
 
     def test_process_inbox_task_message_with_technology(self):
         from unittest.mock import patch
-        from agentverse.message import TaskMessage
-        from agentverse.message import TechnologySuggestionMessage
-
+        
         tech_msg = TechnologySuggestionMessage(
             sender="ResearchAgent",
             receiver="Developer",
@@ -181,8 +179,6 @@ class TestDeveloperAgent(unittest.TestCase):
         mock_send.assert_called_once()
 
     def test_fix_bug(self):
-        from agentverse.message import BugReportMessage
-
         bug_msg = BugReportMessage(
             sender="TestingAgent",
             receiver="Developer",
@@ -206,8 +202,6 @@ class TestDeveloperAgent(unittest.TestCase):
         mock_send.assert_called_once()
 
     def test_fix_vulnerability(self):
-        from agentverse.message import VulnerabilityReportMessage
-
         vuln_msg = VulnerabilityReportMessage(
             sender="SecurityAgent",
             receiver="Developer",
