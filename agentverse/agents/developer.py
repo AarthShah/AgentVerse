@@ -89,16 +89,27 @@ class DeveloperAgent(Agent):
             
         prompt = prompt_template.format(instruction=instruction, context=context_str, technology_stack=tech_stack_str)
         try:
-            response = self.llm_client.chat.completions.create(
-                model="gpt-4",
-                messages=[{"role": "user", "content": prompt}]
-            )
-            content = response.choices[0].message.content
+            content = self._call_llm(prompt)
             if not content:
                 return "# Error during code generation: Received empty response from LLM client."
             return content.strip()
         except Exception as e:
             return f"# Error during code generation: {e}"
+
+    def _call_llm(self, prompt: str) -> str:
+        """Calls the underlying language model client with the given prompt.
+
+        Args:
+            prompt (str): The formatted prompt string.
+
+        Returns:
+            str: The raw text response from the language model.
+        """
+        response = self.llm_client.chat.completions.create(
+            model="gpt-4",
+            messages=[{"role": "user", "content": prompt}]
+        )
+        return response.choices[0].message.content
 
     def process_inbox(self) -> Optional[str]:
         """Iterate through the agent's inbox, process messages, and extract any technology suggestions.
