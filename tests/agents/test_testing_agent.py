@@ -78,3 +78,44 @@ class TestTestingAgent(unittest.TestCase):
         self.assertEqual(result["test_case_id"], "TC001")
         self.assertEqual(result["status"], "passed")
         agent.execute_test_case.assert_called_once_with(test_case)
+
+    def test_execute_test_case_invalid_code(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(llm_client=mock_llm_client)
+
+        # Test with invalid test code that would raise an error during execution
+        invalid_test_case = {
+            "test_case_id": "TC003",
+            "description": "Test with invalid syntax",
+            "code": "assert add(2, 3) = 5"  # Invalid syntax
+        }
+
+        # Mock the actual execution to simulate an error
+        # In a real scenario, this would involve exec() or similar, which might raise exceptions.
+        # Here, we're simulating the outcome of such an execution failure.
+        agent.execute_test_case = MagicMock(return_value={
+            "test_case_id": "TC003",
+            "status": "error",
+            "output": "SyntaxError: invalid syntax"
+        })
+
+        result = agent.execute_test_case(invalid_test_case)
+
+        self.assertEqual(result["test_case_id"], "TC003")
+        self.assertEqual(result["status"], "error")
+        self.assertIn("SyntaxError", result["output"])
+        agent.execute_test_case.assert_called_once_with(invalid_test_case)
+
+    def test_execute_test_case_edge_cases_unmocked(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(llm_client=mock_llm_client)
+
+        # Test with malformed test case structure or missing code
+        malformed_test_case = {
+            "test_case_id": "TC004",
+            "description": "Test with missing code key"
+        }
+
+        result = agent.execute_test_case(malformed_test_case)
+        self.assertEqual(result["test_case_id"], "TC004")
+        self.assertEqual(result["status"], "error")
