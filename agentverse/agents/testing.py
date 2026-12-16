@@ -123,6 +123,19 @@ Generate the test cases below:
             # Return a placeholder or raise an exception based on desired error handling
             return ["# Test case generation failed. Placeholder test. def test_placeholder(): assert True"]
 
+    def _run_test_command(self, test_case: str) -> tuple[bool, str]:
+        """
+        Runs the test case command or execution.
+        Can be overridden or mocked in unit tests.
+        """
+        simulated_output = "Simulated test execution output."
+        if "FAIL" in test_case:
+            simulated_output = "FAIL: Simulated failure in test case."
+            passed = False
+        else:
+            passed = True
+        return passed, simulated_output
+
     def execute_test_case(self, test_case: str) -> dict:
         """
         Executes a given test case string.
@@ -134,16 +147,7 @@ Generate the test cases below:
             dict: A dictionary indicating the status and result of the test execution.
         """
         print(f"Executing test case:\n{test_case}")
-        # In a real scenario, this would involve subprocess execution and result parsing.
-        # For this simulation, we'll assume all tests pass unless explicitly failed by logic.
-        # In a real scenario, this would involve subprocess execution and result parsing.
-        # For demonstration, we'll simulate a failure if the output contains "FAIL".
-        simulated_output = "Simulated test execution output." # Default output
-        if "FAIL" in test_case: # Simple simulation: if "FAIL" is in the test_case string, consider it a failure
-            simulated_output = "FAIL: Simulated failure in test case."
-            passed = False
-        else:
-            passed = True
+        passed, simulated_output = self._run_test_command(test_case)
 
         result = {
             "test_case": test_case,
