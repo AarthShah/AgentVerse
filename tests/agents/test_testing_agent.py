@@ -12,3 +12,30 @@ class TestTestingAgent(unittest.TestCase):
         self.assertEqual(agent.name, "TestingAgent")
         self.assertEqual(agent.description, "Generates test cases for code.")
         self.assertIs(agent.llm_client, mock_llm_client)
+
+    def test_generate_test_cases(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(llm_client=mock_llm_client)
+
+        code = "def add(a, b):\n    return a + b"
+        requirements = "A function that adds two numbers."
+        mock_response_content = """
+        [
+            {"test_case_id": "TC001", "description": "Test adding two positive numbers", "code": "assert add(2, 3) == 5"},
+            {"test_case_id": "TC002", "description": "Test adding a positive and a negative number", "code": "assert add(5, -3) == 2"}
+        ]
+        """
+
+        mock_llm_client.chat.completions.create.return_value.choices[0].message.content = mock_response_content
+
+        test_cases = agent.generate_test_cases(code=code, requirements=requirements)
+
+        self.assertEqual(len(test_cases), 2)
+        self.assertEqual(test_cases[0]["test_case_id"], "TC001")
+        self.assertEqual(test_cases[0]["description"], "Test adding two positive numbers")
+        self.assertEqual(test_cases[0]["code"], "assert add(2, 3) == 5")
+        self.assertEqual(test_cases[1]["test_case_id"], "TC002")
+        self.assertEqual(test_cases[1]["description"], "Test adding a positive and a negative number")
+        self.assertEqual(test_cases[1]["code"], "assert add(5, -3) == 2")
+
+        mock_llm_client.chat.completions.create.assert_called_once()
