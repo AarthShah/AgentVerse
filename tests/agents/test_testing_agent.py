@@ -120,3 +120,25 @@ class TestTestingAgent(unittest.TestCase):
         message_exec.content = {"type": "execute_test_case", "test_case": {"id": "1"}}
         agent.process_message(message_exec)
         agent.execute_test_case.assert_called_once_with({"id": "1"})
+
+    def test_report_test_results(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(name="TestingAgent", description="Generates test cases for code.", llm_client=mock_llm_client)
+
+        agent.send_message = MagicMock()
+
+        test_results = {
+            "test_case_id": "TC001",
+            "description": "Test adding two positive numbers",
+            "status": "passed"
+        }
+        recipient = MagicMock()
+        recipient.name = "ManagerAgent"
+
+        agent.report_test_results(recipient=recipient, results=test_results)
+
+        agent.send_message.assert_called_once()
+        args, kwargs = agent.send_message.call_args
+        self.assertEqual(args[0], recipient)
+        self.assertEqual(args[1].content["type"], "test_results")
+        self.assertEqual(args[1].content["results"], test_results)
