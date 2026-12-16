@@ -40,6 +40,22 @@ class TestTestingAgent(unittest.TestCase):
 
         mock_llm_client.chat.completions.create.assert_called_once()
 
+    def test_generate_test_cases_edge_cases(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(llm_client=mock_llm_client)
+
+        # Test with empty code
+        test_cases_empty_code = agent.generate_test_cases(code="", requirements="Some requirements")
+        self.assertEqual(test_cases_empty_code, [])
+
+        # Test with empty requirements
+        test_cases_empty_reqs = agent.generate_test_cases(code="def func(): pass", requirements="")
+        self.assertEqual(test_cases_empty_reqs, [])
+
+        # Test with both empty
+        test_cases_both_empty = agent.generate_test_cases(code="", requirements="")
+        self.assertEqual(test_cases_both_empty, [])
+
     def test_execute_test_case(self):
         mock_llm_client = MagicMock()
         agent = TestingAgent(llm_client=mock_llm_client)
