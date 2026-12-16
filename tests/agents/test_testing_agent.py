@@ -100,3 +100,23 @@ class TestTestingAgent(unittest.TestCase):
         result = agent.execute_test_case(malformed_test_case)
         self.assertEqual(result["test_case_id"], "TC004")
         self.assertEqual(result["status"], "error")
+
+    def test_process_message(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(name="TestingAgent", description="Generates test cases for code.", llm_client=mock_llm_client)
+
+        # Mock internal methods
+        agent.generate_test_cases = MagicMock()
+        agent.execute_test_case = MagicMock()
+
+        # Test generate request
+        message_gen = MagicMock()
+        message_gen.content = {"type": "generate_test_cases", "code": "def foo(): pass", "requirements": "req"}
+        agent.process_message(message_gen)
+        agent.generate_test_cases.assert_called_once_with(code="def foo(): pass", requirements="req")
+
+        # Test execute request
+        message_exec = MagicMock()
+        message_exec.content = {"type": "execute_test_case", "test_case": {"id": "1"}}
+        agent.process_message(message_exec)
+        agent.execute_test_case.assert_called_once_with({"id": "1"})
