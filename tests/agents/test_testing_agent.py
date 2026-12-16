@@ -142,3 +142,36 @@ class TestTestingAgent(unittest.TestCase):
         self.assertEqual(args[0], recipient)
         self.assertEqual(args[1].content["type"], "test_results")
         self.assertEqual(args[1].content["results"], test_results)
+
+    def test_end_to_end_workflow(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(name="TestingAgent", description="Generates test cases for code.", llm_client=mock_llm_client)
+
+        code = "def multiply(a, b):\n    return a * b"
+        requirements = "A function that multiplies two numbers."
+        mock_response_content = """
+        [
+            {"test_case_id": "TC101", "description": "Test multiplying two positive numbers", "code": "assert multiply(3, 4) == 12"}
+        ]
+        """
+        mock_llm_client.chat.completions.create.return_value.choices[0].message.content = mock_response_content
+        agent.send_message = MagicMock()
+        recipient = MagicMock()
+        recipient.name = "ManagerAgent"
+
+        # Step 1: Generate test cases
+        test_cases = agent.generate_test_cases(code=code, requirements=requirements)
+        self.assertEqual(len(test_cases), 1)
+
+        # Step 2: Execute the generated test case
+        execution_result = agent.execute_test_case(test_cases[0])
+        self.assertEqual(execution_result["test_case_id"], "TC101")
+        self.assertEqual(execution_result["status"], "passed")
+
+        # Step 3: Report test results
+        agent.report_test_results(recipient=recipient, results=execution_result)
+        agent.send_message.assert_called_once()
+        _, kwargs = agent.send_message.call_args
+        sent_message = agent.send_message.call_args[0][1]
+        self.assertEqual(sent_message.content["type"], "test_results")
+        self.assertEqual(sent_message.content["results"]["status"], "passed")
