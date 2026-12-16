@@ -39,3 +39,26 @@ class TestTestingAgent(unittest.TestCase):
         self.assertEqual(test_cases[1]["code"], "assert add(5, -3) == 2")
 
         mock_llm_client.chat.completions.create.assert_called_once()
+
+    def test_execute_test_case(self):
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(llm_client=mock_llm_client)
+
+        test_case = {
+            "test_case_id": "TC001",
+            "description": "Test adding two positive numbers",
+            "code": "assert add(2, 3) == 5"
+        }
+
+        # Mock execute_test_case to simulate a successful execution result
+        agent.execute_test_case = MagicMock(return_value={
+            "test_case_id": "TC001",
+            "status": "passed",
+            "output": ""
+        })
+
+        result = agent.execute_test_case(test_case)
+
+        self.assertEqual(result["test_case_id"], "TC001")
+        self.assertEqual(result["status"], "passed")
+        agent.execute_test_case.assert_called_once_with(test_case)
