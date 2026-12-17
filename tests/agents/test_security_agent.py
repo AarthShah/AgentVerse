@@ -3,6 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from agentverse.agents.security import SecurityAgent
 from agentverse.message import Message, VulnerabilityReportMessage, CodeSubmissionMessage
+from agentverse.agents.vulnerability_patterns import COMMON_VULNERABILITIES
 
 class TestSecurityAgent:
     def test_security_agent_initialization(self):
@@ -395,3 +396,22 @@ class TestSecurityAgent:
         assert sent_message.sender == "SecurityAgent"
         assert sent_message.content["vulnerability"] == vulnerability_details
         assert sent_message.content["affected_code"] == affected_code
+
+    def test_vulnerability_pattern_matching(self):
+        """Test that patterns in COMMON_VULNERABILITIES correctly match sample code."""
+        import re
+        
+        # Test hardcoded_secret
+        pattern_data = COMMON_VULNERABILITIES["hardcoded_secret"]
+        code = "api_key = '1234567890'"
+        assert re.search(pattern_data["pattern"], code) is not None
+        
+        # Test sql_injection
+        pattern_data = COMMON_VULNERABILITIES["sql_injection"]
+        code = "cursor.execute(f'SELECT * FROM users WHERE id = {user_id}')"
+        assert re.search(pattern_data["pattern"], code) is not None
+        
+        # Test path_traversal
+        pattern_data = COMMON_VULNERABILITIES["path_traversal"]
+        code = "open(request.args.get('filename'))"
+        assert re.search(pattern_data["pattern"], code) is not None
