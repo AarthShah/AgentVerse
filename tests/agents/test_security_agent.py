@@ -87,6 +87,44 @@ class TestSecurityAgent:
         assert sent_message.sender == "SecurityAgent"
         assert sent_message.content["vulnerability"] == vulnerability_details
         assert sent_message.content["affected_code"] == affected_code
+
+    def test_detect_vulnerabilities_mocked_llm(self):
+        """Test that detect_vulnerabilities processes code and returns structured vulnerabilities using a mocked LLM response."""
+        llm_client = MagicMock()
+        agent = SecurityAgent(llm_client=llm_client)
+
+        # Mock the LLM's response to simulate detection of vulnerabilities
+        mock_llm_response = {
+            "vulnerabilities": [
+                {"type": "xss", "line": 5, "description": "Potential cross-site scripting vulnerability."},
+                {"type": "sql_injection", "line": 12, "description": "Potential SQL injection vulnerability."}
+            ]
+        }
+        llm_client.chat.completions.create.return_value.choices[0].message.content = str(mock_llm_response)
+
+        code_to_scan = "def my_func():\n    # some code\n    print('hello') # line 3\n    unsafe_input = request.args.get('input') # line 4\n    html_content = f'<p>{unsafe_input}</p>' # line 5\n    # more code\n    db.execute(f\"SELECT * FROM users WHERE id = {user_id}\") # line 7"
+        
+        vulnerabilities = agent.detect_vulnerabilities(code_to_scan)
+
+        # Assert that the LLM was called with the code
+        llm_client.chat.completions.create.assert_called_once()
+        
+        # Assert that the returned vulnerabilities are structured correctly
+        assert isinstance(vulnerabilities, dict)
+        assert "vulnerabilities" in vulnerabilities
+        assert len(vulnerabilities["vulnerabilities"]) == 2
+        
+        # Check the first vulnerability
+        vuln1 = vulnerabilities["vulnerabilities"][0]
+        assert vuln1["type"] == "xss"
+        assert vuln1["line"] == 5
+        assert vuln1["description"] == "Potential cross-site scripting vulnerability."
+
+        # Check the second vulnerability
+        vuln2 = vulnerabilities["vulnerabilities"][1]
+        assert vuln2["type"] == "sql_injection"
+        assert vuln2["line"] == 12 # Note: LLM might re-calculate line numbers based on its own parsing. This test assumes the mock response is accurate.
+        assert vuln2["description"] == "Potential SQL injection vulnerability."
 import pytest
 from unittest.mock import MagicMock
 
