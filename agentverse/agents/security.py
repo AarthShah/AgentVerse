@@ -32,7 +32,8 @@ class SecurityAgent(Agent):
             description (str): The purpose description of the agent.
             llm_client (Optional[Any]): The client for LLM interaction. Defaults to None.
         """
-        super().__init__(name, description, llm_client)
+        super().__init__(name, description)
+        self.llm_client = llm_client
 
     def process_inbox(self) -> None:
         """Iterate through the agent's inbox, process messages, and clear the inbox."""
@@ -74,22 +75,71 @@ class SecurityAgent(Agent):
         """Receives and processes incoming messages or tasks."""
         print(f"SecurityAgent {self.name} received message: {message}")
 
-    def _detect_vulnerabilities(self, code: str) -> List[Tuple[str, int]]:
-        """Detects common security vulnerabilities in the provided code snippet.
+    def _detect_vulnerabilities(self, code: str, llm_client: Optional[Any] = None) -> List[Dict[str, Any]]:
+        """Detects common security vulnerabilities in the provided code snippet using the LLM.
 
         Args:
             code (str): The source code string to be scanned.
+            llm_client (Optional[Any]): Optional LLM client override.
 
         Returns:
-            List[Tuple[str, int]]: A list of tuples containing the vulnerability name
-            and the line number of each occurrence.
+            List[Dict[str, Any]]: A list of dictionaries, where each dictionary represents a
+            detected vulnerability with 'type', 'line', and 'description'.
         """
-        results = []
-        for vuln_name, pattern in COMMON_VULNERABILITIES.items():
-            for match in re.finditer(pattern, code):
-                line_number = code.count("\n", 0, match.start()) + 1
-                results.append((vuln_name, line_number))
-        return results
+        client = llm_client if llm_client is not None else self.llm_client
+        if not client:
+            raise ValueError("LLM client not configured for SecurityAgent.")
+
+        prompt = f"""Analyze the following code for security vulnerabilities and return a JSON list of detected vulnerabilities.
+Each vulnerability should be an object with 'type', 'line', and 'description'.
+Example:
+[
+    {{"type": "hardcoded_secret", "line": 1, "description": "Found a hardcoded API key."}}
+]
+
+Code:
+```python
+{code}
+```
+
+Vulnerabilities (JSON):
+"""
+        try:
+            response = client.chat.completions.create(
+                model="gpt-4o-mini",  # Or your preferred model
+                messages=[
+                    {"role": "system", "content": "You are a security expert analyzing code for vulnerabilities."},
+                    {"role": "user", "content": prompt}
+                ],
+                temperature=0.0,
+            )
+            
+            # Attempt to parse the response, expecting a JSON string
+            vulnerabilities_str = response.choices[0].message.content.strip()
+            # LLM might wrap JSON in markdown code blocks
+            if vulnerabilities_str.startswith("```json"):
+                vulnerabilities_str = vulnerabilities_str[7:-3].strip()
+            elif vulnerabilities_str.startswith("```"):
+                 vulnerabilities_str = vulnerabilities_str[3:-3].strip()
+
+            import json
+            detected = json.loads(vulnerabilities_str)
+
+            # Ensure the output is a list of dictionaries with required keys
+            if not isinstance(detected, list):
+                return []
+
+            valid_vulnerabilities = []
+            for vuln in detected:
+                if isinstance(vuln, dict) and all(k in vuln for k in ["type", "line", "description"]):
+                    valid_vulnerabilities.append(vuln)
+            
+            return valid_vulnerabilities
+
+        except Exception as e:
+            print(f"Error analyzing code with LLM: {e}")
+            return []
+
 
     def analyze_code(self, code: str) -> Dict[str, Any]:
         """Analyzes the provided source code for security vulnerabilities.
@@ -102,28 +152,29 @@ class SecurityAgent(Agent):
 
         Returns:
             Dict[str, Any]: A report dictionary with keys 'vulnerabilities' 
-            (list of dicts with 'name' and 'line') and 'summary' (human-readable string).
+            (list of dicts with 'type', 'line', and 'description') and 'summary' (human-readable string).
         """
         detected = self._detect_vulnerabilities(code)
-        vulnerabilities = [{"name": vuln_name, "line": line} for vuln_name, line in detected]
         
-        if vulnerabilities:
-            summary = f"Found {len(vulnerabilities)} potential vulnerability/ies."
-            for vuln in vulnerabilities:
+        if detected:
+            summary = f"Found {len(detected)} potential vulnerability/ies."
+            for vuln in detected:
+                # The report_vulnerability method expects a description and the code
+                # We can format the vulnerability info into a description string
                 self.report_vulnerability(
-                    vulnerability_description=f"Vulnerability '{vuln['name']}' detected on line {vuln['line']}.",
+                    vulnerability_description=f"Vulnerability '{vuln['type']}' detected on line {vuln['line']}: {vuln['description']}",
                     code=code,
                 )
         else:
             summary = "No vulnerabilities detected."
 
         return {
-            "vulnerabilities": vulnerabilities,
+            "vulnerabilities": detected,
             "summary": summary,
         }
 
     def scan_for_vulnerabilities(self, code: str) -> str:
-        """Performs a rudimentary scan for common security issues in the provided code.
+        """Performs a scan for common security issues in the provided code using LLM.
 
         Analyzes the target source code snippet to find potential security risks,
         vulnerabilities, or insecure patterns.
