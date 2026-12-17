@@ -140,6 +140,44 @@ class TestSecurityAgent:
         # Assert that an empty list is returned
         assert vulnerabilities == {"vulnerabilities": []}
 
+    def test_process_message_with_vulnerabilities(self):
+        """
+        Test that process_message correctly handles a message, detects vulnerabilities,
+        and emits a VulnerabilityReportMessage.
+        """
+        llm_client = MagicMock()
+        agent = SecurityAgent(llm_client=llm_client)
+        agent.send_message = MagicMock()
+        agent.detect_vulnerabilities = MagicMock()
+
+        # Mock the output of detect_vulnerabilities
+        mock_vulnerabilities = {
+            "vulnerabilities": [
+                {"type": "xss", "line": 10, "description": "Potential XSS vulnerability."},
+                {"type": "command_injection", "line": 25, "description": "Potential command injection."}
+            ]
+        }
+        agent.detect_vulnerabilities.return_value = mock_vulnerabilities
+
+        # Create a sample message that would trigger vulnerability scanning
+        code_to_scan = "print('This is some code.')\nsome_user_input = request.args.get('data')\nexecute_command(some_user_input)"
+        message = Message(sender="DeveloperAgent", recipient="SecurityAgent", content={"code": code_to_scan})
+
+        # Call the method under test
+        agent.process_message(message)
+
+        # Assert that detect_vulnerabilities was called with the correct code
+        agent.detect_vulnerabilities.assert_called_once_with(code_to_scan)
+
+        # Assert that send_message was called once with the correct message type and content
+        agent.send_message.assert_called_once()
+        sent_message = agent.send_message.call_args[0][1] # Get the message object passed to send_message
+
+        assert isinstance(sent_message, VulnerabilityReportMessage)
+        assert sent_message.recipient == "DeveloperAgent" # Should report back to the sender
+        assert sent_message.sender == "SecurityAgent"
+        assert sent_message.content["vulnerabilities"] == mock_vulnerabilities["vulnerabilities"]
+
     def test_detect_vulnerabilities_malformed_llm_response(self):
         """Test that detect_vulnerabilities handles malformed or non-JSON LLM responses gracefully."""
         llm_client = MagicMock()
