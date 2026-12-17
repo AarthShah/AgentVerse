@@ -125,6 +125,59 @@ class TestSecurityAgent:
         assert vuln2["type"] == "sql_injection"
         assert vuln2["line"] == 12 # Note: LLM might re-calculate line numbers based on its own parsing. This test assumes the mock response is accurate.
         assert vuln2["description"] == "Potential SQL injection vulnerability."
+
+    def test_detect_vulnerabilities_empty_code(self):
+        """Test that detect_vulnerabilities returns an empty list for empty code input."""
+        llm_client = MagicMock()
+        agent = SecurityAgent(llm_client=llm_client)
+        code_to_scan = ""
+        
+        vulnerabilities = agent.detect_vulnerabilities(code_to_scan)
+        
+        # Assert that the LLM was not called for empty code
+        llm_client.chat.completions.create.assert_not_called()
+        
+        # Assert that an empty list is returned
+        assert vulnerabilities == {"vulnerabilities": []}
+
+    def test_detect_vulnerabilities_malformed_llm_response(self):
+        """Test that detect_vulnerabilities handles malformed or non-JSON LLM responses gracefully."""
+        llm_client = MagicMock()
+        agent = SecurityAgent(llm_client=llm_client)
+
+        # Mock the LLM's response to return invalid/malformed text instead of valid JSON/dict structure
+        llm_client.chat.completions.create.return_value.choices[0].message.content = "Not a valid JSON response"
+
+        code_to_scan = "print('test')"
+        vulnerabilities = agent.detect_vulnerabilities(code_to_scan)
+
+        llm_client.chat.completions.create.assert_called_once()
+        assert vulnerabilities == {"vulnerabilities": []}
+
+    def test_detect_vulnerabilities_invalid_code(self):
+        """Test that detect_vulnerabilities handles potentially invalid code input gracefully."""
+        llm_client = MagicMock()
+        agent = SecurityAgent(llm_client=llm_client)
+        
+        # Mock LLM to return an error or unexpected format if it were to be called
+        # In this case, we expect it not to be called, or to handle malformed input.
+        # If the agent were to parse the LLM response, we'd mock that too.
+        # For this test, we assume the agent's internal parsing/handling is robust.
+        
+        code_to_scan = "invalid syntax here ==" # Example of potentially invalid code structure
+        
+        # Mock the LLM's response to simulate no vulnerabilities found or an empty response
+        mock_llm_response = {"vulnerabilities": []}
+        llm_client.chat.completions.create.return_value.choices[0].message.content = str(mock_llm_response)
+
+        vulnerabilities = agent.detect_vulnerabilities(code_to_scan)
+        
+        # Assert that the LLM was called (as the agent might still attempt analysis)
+        # and that the result is handled gracefully.
+        llm_client.chat.completions.create.assert_called_once()
+        
+        # Assert that an empty list of vulnerabilities is returned, indicating graceful handling
+        assert vulnerabilities == {"vulnerabilities": []}
 import pytest
 from unittest.mock import MagicMock
 
