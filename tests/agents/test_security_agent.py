@@ -140,6 +140,31 @@ class TestSecurityAgent:
         # Assert that an empty list is returned
         assert vulnerabilities == {"vulnerabilities": []}
 
+    def test_process_message_non_security_related(self):
+        """
+        Test that process_message handles non-security-related messages gracefully
+        without attempting vulnerability detection.
+        """
+        llm_client = MagicMock()
+        agent = SecurityAgent(llm_client=llm_client)
+        agent.send_message = MagicMock()
+        agent.detect_vulnerabilities = MagicMock()
+
+        # Message not containing 'code' or other security-relevant keys
+        message = Message(sender="StatusAgent", recipient="SecurityAgent", content={"status": "All systems nominal"})
+
+        agent.process_message(message)
+
+        # Assert that detect_vulnerabilities was NOT called
+        agent.detect_vulnerabilities.assert_not_called()
+
+        # Assert that send_message was called with an acknowledgment
+        agent.send_message.assert_called_once()
+        sent_message = agent.send_message.call_args[0][1]
+        assert isinstance(sent_message, Message)
+        assert sent_message.recipient == "StatusAgent"
+        assert sent_message.content == "No security analysis needed for this message."
+
     def test_process_message_with_vulnerabilities(self):
         """
         Test that process_message correctly handles a message, detects vulnerabilities,
