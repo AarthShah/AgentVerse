@@ -1,3 +1,8 @@
+"""
+Unit tests for the Security Agent covering vulnerability detection and reporting capabilities.
+Covered Agent: SecurityAgent
+"""
+
 import pytest
 from unittest.mock import MagicMock, patch
 

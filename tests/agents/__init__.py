@@ -1,1 +1,2 @@
 from tests.agents.test_developer_agent import TestDeveloperAgent
+from tests.agents.test_security_agent import TestSecurityAgent
