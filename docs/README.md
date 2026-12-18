@@ -68,3 +68,53 @@ message = SecurityScanMessage(code=code_snippet)
 response = security_agent.handle_message(message)
 print(response.content)
 ```
+
+## Communication Hub
+
+The `CommunicationHub` manages message routing, subscriptions, and broadcasting between agents in AgentVerse. It provides a robust, centralized message broker mechanism to decouple agent communication.
+
+### CommunicationHub API
+
+- `register_agent(agent: Agent)`: Registers an agent with the hub.
+- `unregister_agent(agent_name: str)`: Unregisters an agent from the hub by name.
+- `send_message(sender_name: str, recipient_name: str, message: Message)`: Routes a message from a sender to a specific recipient.
+- `broadcast(sender_name: str, message: Message)`: Broadcasts a message to all registered agents except the sender.
+
+**Example Usage:**
+
+```python
+from agentverse.hub import CommunicationHub
+from agentverse.message import Message
+from agentverse.agents.base import Agent
+
+# Initialize the hub
+hub = CommunicationHub()
+
+# Register agents
+hub.register_agent(agent_a)
+hub.register_agent(agent_b)
+
+# Send a message through the hub
+message = Message(sender="AgentA", content="Hello AgentB")
+hub.send_message(sender_name="AgentA", recipient_name="AgentB", message=message)
+```
+
+### Migration Steps for Custom Agents
+
+When upgrading custom agents to work with the updated `CommunicationHub` architecture:
+
+1. **Accept `hub` in `__init__`**: Ensure your custom agent's constructor accepts a `CommunicationHub` instance and passes it to the `Agent` base class:
+   ```python
+   class CustomAgent(Agent):
+       def __init__(self, name: str, description: str, hub: CommunicationHub):
+           super().__init__(name, description, hub)
+   ```
+2. **Use `self.send_message()`**: Update any direct message-sending logic to utilize the agent's built-in communication methods bound to the hub:
+   ```python
+   # Old approach (direct references)
+   # recipient.receive(message)
+
+   # New approach
+   self.send_message(recipient, message)
+   ```
+3. **Automatic Registration**: Ensure your agent is registered with the `CommunicationHub` upon initialization or via the hub's `register_agent` method so it can receive routed messages.
