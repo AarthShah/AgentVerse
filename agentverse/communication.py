@@ -1,4 +1,31 @@
 import datetime
+import asyncio
+import threading
+
+class CommunicationHub:
+    """
+    Manages communication channels (asyncio.Queue) for agents in a thread-safe manner.
+    """
+    def __init__(self):
+        self._queues = {}
+        self._lock = threading.Lock()
+
+    def register_agent(self, agent_name: str) -> asyncio.Queue:
+        with self._lock:
+            if agent_name not in self._queues:
+                self._queues[agent_name] = asyncio.Queue()
+            return self._queues[agent_name]
+
+    def unregister_agent(self, agent_name: str) -> None:
+        with self._lock:
+            if agent_name in self._queues:
+                del self._queues[agent_name]
+
+    def get_queue(self, agent_name: str) -> asyncio.Queue:
+        with self._lock:
+            if agent_name not in self._queues:
+                self._queues[agent_name] = asyncio.Queue()
+            return self._queues[agent_name]
 
 class Message:
     """
