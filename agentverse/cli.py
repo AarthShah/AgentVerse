@@ -1,14 +1,23 @@
 import argparse
 from typing import List
 
+from agentverse.communication import CommunicationHub
 from agentverse.project_initializer import ProjectInitializer
 
 
 def create_project(project_name: str, requirements: List[str]) -> None:
     """Create a new AgentVerse project with initial requirements."""
-    initializer = ProjectInitializer(project_name=project_name, requirements=requirements)
-    initializer.initialize()
-    print(f"Project '{project_name}' successfully initialized.")
+    hub = CommunicationHub()
+    try:
+        initializer = ProjectInitializer(
+            project_name=project_name,
+            requirements=requirements,
+            communication_hub=hub,
+        )
+        initializer.initialize()
+        print(f"Project '{project_name}' successfully initialized.")
+    finally:
+        hub.shutdown()
 
 
 def main() -> None:
