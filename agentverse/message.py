@@ -1,63 +1,115 @@
-from typing import List, Any
+from dataclasses import dataclass, field, asdict
+from typing import List, Any, Dict, Optional
 
+@dataclass
 class Message:
-    def __init__(self, sender: str, content: Any):
-        self.sender = sender
-        self.content = content
+    sender: str
+    content: Any
 
+    def __post_init__(self):
+        if not self.sender or not isinstance(self.sender, str):
+            raise ValueError("sender must be a non-empty string")
+
+    def __str__(self) -> str:
+        return f"Message(sender={self.sender}, content={self.content})"
+
+    def to_dict(self) -> Dict[str, Any]:
+        return asdict(self)
+
+@dataclass
 class TaskMessage(Message):
-    def __init__(self, sender: str, task_id: str, content: Any):
-        super().__init__(sender, content)
-        self.task_id = task_id
+    task_id: str
 
+    def __post_init__(self):
+        super().__post_init__()
+        if not self.task_id or not isinstance(self.task_id, str):
+            raise ValueError("task_id must be a non-empty string")
+
+    def __str__(self) -> str:
+        return f"TaskMessage(sender={self.sender}, task_id={self.task_id}, content={self.content})"
+
+@dataclass
 class ResultMessage(Message):
-    def __init__(self, sender: str, task_id: str, result: Any):
-        super().__init__(sender, result)
-        self.task_id = task_id
-        self.result = result
+    task_id: str
+    result: Any
 
+    def __post_init__(self):
+        super().__post_init__()
+        if not self.task_id or not isinstance(self.task_id, str):
+            raise ValueError("task_id must be a non-empty string")
+
+    def __str__(self) -> str:
+        return f"ResultMessage(sender={self.sender}, task_id={self.task_id}, result={self.result})"
+
+@dataclass
 class TechnologySuggestionMessage(TaskMessage):
-    def __init__(self, sender: str, task_id: str, project_description: str, technologies: List[str] = None):
-        super().__init__(sender, task_id, project_description)
-        self.project_description = project_description
-        self.technologies = technologies or []
+    project_description: str
+    technologies: List[str] = field(default_factory=list)
 
+    def __post_init__(self):
+        super().__post_init__()
+        if not isinstance(self.technologies, list):
+            raise ValueError("technologies must be a list")
+
+    def __str__(self) -> str:
+        return f"TechnologySuggestionMessage(sender={self.sender}, task_id={self.task_id}, project_description={self.project_description}, technologies={self.technologies})"
+
+@dataclass
 class ExecuteTestCasesMessage(TaskMessage):
-    def __init__(self, sender: str, task_id: str, test_cases: List[Any]):
-        super().__init__(sender, task_id, test_cases)
-        self.test_cases = test_cases
+    test_cases: List[Any] = field(default_factory=list)
 
+    def __post_init__(self):
+        super().__post_init__()
+        if not isinstance(self.test_cases, list):
+            raise ValueError("test_cases must be a list")
+
+    def __str__(self) -> str:
+        return f"ExecuteTestCasesMessage(sender={self.sender}, task_id={self.task_id}, test_cases={self.test_cases})"
+
+@dataclass
 class TestExecutionResultMessage(TaskMessage):
-    def __init__(
-        self,
-        sender: str,
-        task_id: str,
-        success_count: int,
-        failure_count: int,
-        detailed_reports: Any,
-    ):
-        super().__init__(sender, task_id, detailed_reports)
-        self.success_count = success_count
-        self.failure_count = failure_count
-        self.detailed_reports = detailed_reports
-from typing import Dict
+    success_count: int = 0
+    failure_count: int = 0
+    detailed_reports: Any = None
 
+    def __post_init__(self):
+        super().__post_init__()
+        if not isinstance(self.success_count, int) or self.success_count < 0:
+            raise ValueError("success_count must be a non-negative integer")
+        if not isinstance(self.failure_count, int) or self.failure_count < 0:
+            raise ValueError("failure_count must be a non-negative integer")
+
+    def __str__(self) -> str:
+        return f"TestExecutionResultMessage(sender={self.sender}, task_id={self.task_id}, success_count={self.success_count}, failure_count={self.failure_count}, detailed_reports={self.detailed_reports})"
+
+@dataclass
 class VulnerabilityReportMessage(Message):
     """Message containing a vulnerability report."""
+    report: Dict[str, Any] = field(default_factory=dict)
+    type: str = field(default="vulnerability_report", init=False)
 
-    type = "vulnerability_report"
+    def __post_init__(self):
+        super().__post_init__()
+        if not isinstance(self.report, dict):
+            raise ValueError("report must be a dictionary")
 
-    def __init__(self, sender: str, report: Dict[str, Any]):
-        super().__init__(sender, report)
-        self.report = report
+    def __str__(self) -> str:
+        return f"VulnerabilityReportMessage(sender={self.sender}, type={self.type}, report={self.report})"
 
+@dataclass
 class BugReportMessage(Message):
     """Message containing a bug report."""
+    bug_description: str = ""
+    affected_code: str = ""
+    failed_test_case: Any = None
+    type: str = field(default="bug_report", init=False)
 
-    type = "bug_report"
+    def __post_init__(self):
+        super().__post_init__()
+        if not isinstance(self.bug_description, str):
+            raise ValueError("bug_description must be a string")
+        if not isinstance(self.affected_code, str):
+            raise ValueError("affected_code must be a string")
 
-    def __init__(self, sender: str, bug_description: str, affected_code: str, failed_test_case: Any):
-        super().__init__(sender, bug_description)
-        self.bug_description = bug_description
-        self.affected_code = affected_code
-        self.failed_test_case = failed_test_case
+    def __str__(self) -> str:
+        return f"BugReportMessage(sender={self.sender}, type={self.type}, bug_description={self.bug_description}, affected_code={self.affected_code}, failed_test_case={self.failed_test_case})"
