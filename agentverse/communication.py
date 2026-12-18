@@ -1,6 +1,14 @@
 import datetime
 import asyncio
 import threading
+import logging
+
+logger = logging.getLogger(__name__)
+
+class CommunicationError(Exception):
+    """Custom exception raised for communication failures in CommunicationHub."""
+    pass
+
 
 class CommunicationHub:
     """
@@ -26,6 +34,82 @@ class CommunicationHub:
             if agent_name not in self._queues:
                 self._queues[agent_name] = asyncio.Queue()
             return self._queues[agent_name]
+
+    async def send_message(self, message: 'Message', retries: int = 3, delay: float = 1.0, timeout: float = 5.0) -> None:
+        """
+        Sends a message to the recipient's queue with retry logic, timeout handling, and detailed logging.
+        Raises CommunicationError on failure.
+        """
+        recipient = message.recipient
+        queue = self.get_queue(recipient)
+
+        last_exception = None
+        for attempt in range(1, retries + 1):
+            try:
+                logger.debug("Attempt %d/%d: Sending message from %s to %s", attempt, retries, message.sender, recipient)
+                await asyncio.wait_for(queue.put(message), timeout=timeout)
+                logger.info("Successfully sent message from %s to %s", message.sender, recipient)
+                return
+            except asyncio.TimeoutError as e:
+                last_exception = e
+                logger.warning("Timeout while sending message from %s to %s on attempt %d", message.sender, recipient, attempt)
+            except Exception as e:
+                last_exception = e
+                logger.warning("Error while sending message from %s to %s on attempt %d: %s", message.sender, recipient, attempt, e)
+
+            if attempt < retries:
+                await asyncio.sleep(delay)
+
+        error_msg = f"Failed to send message from {message.sender} to {recipient} after {retries} attempts. Last error: {last_exception}"
+        logger.error(error_msg)
+        raise CommunicationError(error_msg)
+
+    async def broadcast_message(self, message: 'Message', exclude_sender: bool = True, retries: int = 3, delay: float = 1.0, timeout: float = 5.0) -> None:
+        """
+        Broadcasts a message to all registered agents except optionally the sender.
+        """
+        with self._lock:
+            recipients = [agent_name for agent_name in self._queues.keys() if not (exclude_sender and agent_name == message.sender)]
+
+        if not recipients:
+            logger.info("No recipients available for broadcast from %s", message.sender)
+            return
+
+        tasks = []
+        for recipient in recipients:
+            # Create a message copy or send the same message object with recipient updated/targeted
+            broadcast_msg = Message(sender=message.sender, recipient=recipient, content=message.content)
+            # Preserve timestamp if needed or use original
+            broadcast_msg.timestamp = message.timestamp
+            tasks.append(self.send_message(broadcast_msg, retries=retries, delay=delay, timeout=timeout))
+
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        for recipient, res in zip(recipients, results):
+            if isinstance(res, Exception):
+                logger.error("Failed to broadcast message to %s: %s", recipient, res)
+
+    async def receive_message(self, agent_name: str, timeout: float = None) -> 'Message':
+        """
+        Receives a message from the agent's queue with optional timeout and detailed logging.
+        Raises CommunicationError on failure or timeout.
+        """
+        queue = self.get_queue(agent_name)
+        try:
+            logger.debug("Agent %s waiting for message (timeout=%s)", agent_name, timeout)
+            if timeout is not None:
+                message = await asyncio.wait_for(queue.get(), timeout=timeout)
+            else:
+                message = await queue.get()
+            logger.info("Agent %s successfully received message from %s", agent_name, message.sender)
+            return message
+        except asyncio.TimeoutError as e:
+            error_msg = f"Timeout while receiving message for agent {agent_name}"
+            logger.warning(error_msg)
+            raise CommunicationError(error_msg) from e
+        except Exception as e:
+            error_msg = f"Error while receiving message for agent {agent_name}: {e}"
+            logger.error(error_msg)
+            raise CommunicationError(error_msg) from e
 
 class Message:
     """
