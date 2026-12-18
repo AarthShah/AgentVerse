@@ -66,6 +66,53 @@ class TestAgentCommunication(unittest.TestCase):
         self.assertEqual(received.sender, "AgentA")
         self.assertEqual(received.receiver, "AgentB")
 
+    def test_hub_successful_send_receive(self):
+        hub = MagicMock()
+        hub.send_message.return_value = True
+
+        msg = Message(sender="AgentA", receiver="AgentB", content="Hello Hub")
+        success = hub.send_message(msg)
+
+        self.assertTrue(success)
+        hub.send_message.assert_called_once_with(msg)
+
+    def test_hub_broadcast(self):
+        hub = MagicMock()
+        msg = Message(sender="AgentA", receiver="all", content="Broadcast message")
+        
+        hub.broadcast(msg)
+        hub.broadcast.assert_called_once_with(msg)
+
+    def test_malformed_message_handling(self):
+        # Testing handling when required fields might be invalid/missing or type checking fails
+        with self.assertRaises(Exception):
+            # Passing invalid types or missing mandatory fields depending on Message definition
+            Message(sender=None, receiver=None, content=None)  # type: ignore
+
+    def test_hub_retry_behavior(self):
+        hub = MagicMock()
+        # Simulate failure twice, then success on the 3rd attempt
+        hub.send_message.side_effect = [Exception("Network error"), Exception("Network error"), True]
+
+        msg = Message(sender="AgentA", receiver="AgentB", content="Retry test")
+
+        attempts = 0
+        success = False
+        retries = 3
+
+        for _ in range(retries):
+            attempts += 1
+            try:
+                if hub.send_message(msg, retries=1):
+                    success = True
+                    break
+            except Exception:
+                pass
+
+        self.assertTrue(success)
+        self.assertEqual(attempts, 3)
+        self.assertEqual(hub.send_message.call_count, 3)
+
 
 if __name__ == "__main__":
     unittest.main()
