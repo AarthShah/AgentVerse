@@ -1,9 +1,9 @@
 from typing import Any, List, Optional
-from openai import OpenAI
+from openai import OpenAI, OpenAIAPIError
 from langchain.prompts import PromptTemplate
 from agentverse.agents import Agent
 from agentverse.task import Task
-from agentverse.communication import TaskMessage, ResultMessage, TechnologySuggestionMessage
+from agentverse.communication import Message, TaskMessage, ResultMessage, TechnologySuggestionMessage
 
 
 class DeveloperAgentError(Exception):
@@ -93,6 +93,10 @@ class DeveloperAgent(Agent):
             if not content:
                 return "# Error during code generation: Received empty response from LLM client."
             return content.strip()
+        except OpenAIAPIError as e:
+            # Log the error or handle it as appropriate
+            print(f"OpenAI API Error during code generation: {e}")
+            return f"# Error during code generation: Failed to connect to OpenAI API - {e}"
         except Exception as e:
             return f"# Error during code generation: {e}"
 
@@ -136,6 +140,50 @@ class DeveloperAgent(Agent):
         # Return both task_description and context for use in generate_code
         return task_description, context
 
+    def process_message(self, message: Any) -> Optional[ResultMessage]:
+        """Processes an incoming message, generates code via LLM, and handles any API errors.
+
+        Args:
+            message (Any): The message object received by the agent.
+
+        Returns:
+            Optional[ResultMessage]: The result message containing the generated code or an error report.
+        """
+        task_id = getattr(message, "task_id", "unknown_task")
+        instruction = getattr(message, "content", str(message))
+        context = getattr(message, "context", None)
+
+        try:
+            code = self.generate_code(instruction, context=context)
+            return ResultMessage(
+                sender=self.name,
+                task_id=task_id,
+                result=code
+            )
+        except OpenAIAPIError as e:
+            print(f"OpenAI API Error during process_message for DeveloperAgent {self.name}: {e}")
+            error_msg = f"# Error during code generation: Failed to communicate with OpenAI API - {e}"
+            if self.hub and hasattr(self, "send_message"):
+                error_result = ResultMessage(
+                    sender=self.name,
+                    task_id=task_id,
+                    result=error_msg
+                )
+                self.send_message(message.sender, error_result)
+            return ResultMessage(
+                sender=self.name,
+                task_id=task_id,
+                result=error_msg
+            )
+        except Exception as e:
+            print(f"Unexpected error during process_message for DeveloperAgent {self.name}: {e}")
+            error_msg = f"# Error during code generation: {e}"
+            return ResultMessage(
+                sender=self.name,
+                task_id=task_id,
+                result=error_msg
+            )
+
     def run(self, task: Any, *args, **kwargs) -> ResultMessage:
         """Execute code generation for a given task or task message.
 
@@ -151,6 +199,9 @@ class DeveloperAgent(Agent):
         Returns:
             ResultMessage: The result message containing the generated code implementation and task ID if applicable.
         """
+        if isinstance(task, (TaskMessage, Message)):
+            return self.process_message(task)
+
         task_description, context = self.process_inbox()
         technology_suggestion = context
 
@@ -192,7 +243,13 @@ class DeveloperAgent(Agent):
         # Prioritize security fixes if both are indicated or if it's ambiguous
         final_is_bug_fix = is_bug_fix and not is_security_fix
 
-        code = self.generate_code(instruction, context=context, technology_stack=technology_suggestion, is_bug_fix=final_is_bug_fix, is_security_fix=is_security_fix)
+        try:
+            code = self.generate_code(instruction, context=context, technology_stack=technology_suggestion, is_bug_fix=final_is_bug_fix, is_security_fix=is_security_fix)
+        except OpenAIAPIError as e:
+            print(f"OpenAI API Error in run for DeveloperAgent {self.name}: {e}")
+            code = f"# Error during code generation: Failed to communicate with OpenAI API - {e}"
+        except Exception as e:
+            code = f"# Error during code generation: {e}"
         
         result_msg = ResultMessage(
             sender=self.name,
