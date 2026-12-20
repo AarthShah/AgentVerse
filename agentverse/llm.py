@@ -1,6 +1,11 @@
 from openai import OpenAI
 from agentverse.config import get_openai_api_key
 
+
+class OpenAIAPIError(Exception):
+    """Custom exception for OpenAI API errors."""
+    pass
+
 RESEARCH_ANALYSIS_PROMPT_TEMPLATE = (
     "Analyze the following project requirements and user stories. "
     "Break them down into distinct, structured tasks suitable for a software development team. "
