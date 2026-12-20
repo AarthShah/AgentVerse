@@ -1,3 +1,4 @@
+import openai
 from openai import OpenAI
 from agentverse.config import get_openai_api_key
 
@@ -5,6 +6,16 @@ from agentverse.config import get_openai_api_key
 class OpenAIAPIError(Exception):
     """Custom exception for OpenAI API errors."""
     pass
+
+
+def _call_openai_api(func, *args, **kwargs):
+    """Helper method to execute OpenAI API calls with error handling."""
+    try:
+        return func(*args, **kwargs)
+    except openai.APIError as e:
+        raise OpenAIAPIError(f"OpenAI API error occurred: {e}") from e
+    except Exception as e:
+        raise OpenAIAPIError(f"An unexpected error occurred during OpenAI API call: {e}") from e
 
 RESEARCH_ANALYSIS_PROMPT_TEMPLATE = (
     "Analyze the following project requirements and user stories. "
