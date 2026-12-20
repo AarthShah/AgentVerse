@@ -63,3 +63,51 @@ class TestSecurityFeedbackLoop(unittest.TestCase):
                     self.assertTrue(os.path.exists(os.path.join(project_path, filename)), f"Expected file {filename} missing.")
             finally:
                 os.chdir(orig_dir)
+
+    def test_openai_api_failure_handling(self):
+        # Simulate OpenAI API failure during developer agent task execution
+        # We mock the llm_client's generation/completion method to raise an exception.
+        original_llm = self.developer.llm_client
+        
+        class FailingLLMClient:
+            def generate(self, *args, **kwargs):
+                raise Exception("OpenAI API rate limit or connection error")
+            def invoke(self, *args, **kwargs):
+                raise Exception("OpenAI API rate limit or connection error")
+            def __call__(self, *args, **kwargs):
+                raise Exception("OpenAI API rate limit or connection error")
+
+        self.developer.llm_client = FailingLLMClient()
+        
+        task_msg = TaskMessage(
+            sender="Manager",
+            recipient="Developer",
+            task_id="task-123",
+            content="Write a function to add two numbers."
+        )
+        
+        # Verify that handling the task catches the exception, logs/handles gracefully,
+        # and doesn't crash the application, propagating or recording the failure appropriately.
+        
+        # We mock send_message to verify that an error message is sent to the manager
+        sent_messages = []
+        def mock_send_message(recipient, message):
+            sent_messages.append((recipient, message))
+        
+        # Patch the agent's send_message method
+        original_send_message = self.developer.send_message
+        self.developer.send_message = mock_send_message
+        
+        try:
+            self.developer.handle_task(task_msg)
+            
+            # Verify that an error message was sent
+            self.assertTrue(len(sent_messages) > 0, "No error message was sent after API failure.")
+            # Verify the message content (assuming it's an error message)
+            self.assertIn("error", str(sent_messages[0][1]).lower())
+            
+        except Exception as e:
+            self.fail(f"handle_task raised an exception unexpectedly: {e}")
+        finally:
+            self.developer.llm_client = original_llm
+            self.developer.send_message = original_send_message
