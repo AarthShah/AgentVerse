@@ -18,7 +18,18 @@ class Agent(ABC):
         self.hub.send_message(recipient, message)
 
     def receive_message(self, message: Message) -> None:
-        self.handle_message(message)
+        try:
+            self.handle_message(message)
+        except Exception as e:
+            logger.exception(f"Unhandled exception while processing message from {message.sender}")
+            # Send a generic failure message back to the sender
+            failure_msg = Message(sender=self.name, content=f"Error processing your message: {e}")
+            # Attempt to route the failure message back to the original sender
+            try:
+                self.hub.send_message(message.sender, failure_msg)  # type: ignore[arg-type]
+            except Exception:
+                # If routing fails, just log the secondary error
+                logger.exception("Failed to send failure message back to sender")
 
     @abstractmethod
     def handle_message(self, message: Message) -> None:
