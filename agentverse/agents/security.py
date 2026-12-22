@@ -2,6 +2,7 @@ import re
 from typing import Optional, Any, List, Tuple, Dict
 
 from agentverse.agents import Agent
+from agentverse.errors import AgentLogicError
 from agentverse.task import Task
 from agentverse.message import CodeSubmissionMessage, VulnerabilityReportMessage
 from agentverse.utils.vulnerabilities import COMMON_VULNERABILITIES
@@ -54,6 +55,16 @@ class SecurityAgent(Agent):
                 print(f"SecurityAgent {self.name} processing message from {message.sender}: {message.content}")
         
         self.inbox.clear()
+
+    def process_message(self, message: Any) -> None:
+        """Processes an incoming message."""
+        try:
+            if not hasattr(self, "inbox"):
+                self.inbox = []
+            self.inbox.append(message)
+            self.process_inbox()
+        except Exception as e:
+            raise AgentLogicError(f"Error processing message in SecurityAgent {self.name}: {e}") from e
 
     def report_vulnerability(self, vulnerability_description: str, code: str) -> None:
         """Reports a detected vulnerability to the manager agent.

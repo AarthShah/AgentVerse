@@ -2,6 +2,7 @@ import json
 import os
 from typing import List, Dict, Any
 from agentverse.agents import Agent
+from agentverse.errors import AgentLogicError
 from agentverse.task import Task
 from agentverse.llm import get_llm_client
 from agentverse.message import Message
@@ -332,6 +333,19 @@ class ManagerAgent(Agent):
                 # Optionally, you could create a task to investigate this error or notify a human operator.
 
         self.inbox.clear()
+
+    def process_message(self, message: Any) -> None:
+        """Processes an incoming message, handling different message types."""
+        try:
+            if isinstance(message, Message):
+                self.inbox.append(message)
+                self.process_inbox()
+            else:
+                # Handle other message types or log an unsupported message type
+                print(f"ManagerAgent {self.name} received an unsupported message type: {type(message)}")
+        except Exception as e:
+            # Catch any internal logic errors during message processing
+            raise AgentLogicError(f"Error processing message in ManagerAgent {self.name}: {e}") from e
 
     def handle_vulnerability_report(self, message: Message) -> None:
         """

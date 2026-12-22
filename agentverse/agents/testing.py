@@ -1,4 +1,5 @@
 from agentverse.agents.base import Agent
+from agentverse.errors import AgentLogicError
 from typing import Any, List
 
 class TestingAgent(Agent):
@@ -38,6 +39,13 @@ Generate the test cases below:
     def handle_message(self, message: Any) -> None:
         """Handle incoming messages."""
         print(f"TestingAgent {self.name} processing message from {message.sender}: {message.content}")
+
+    def process_message(self, message: Any) -> None:
+        """Processes an incoming message."""
+        try:
+            self.process_inbox(message)
+        except Exception as e:
+            raise AgentLogicError(f"Error processing message in TestingAgent {self.name}: {e}") from e
 
     def process_inbox(self, message: Any = None) -> None:
         """

@@ -1,7 +1,8 @@
 from agentverse.agents import Agent
+from agentverse.errors import AgentLogicError
 from agentverse.message import Message, TechnologySuggestionMessage, ResultMessage
 from agentverse.registries import TECH_STACK
-from typing import List, Optional
+from typing import List, Optional, Any
 import re
 
 class ResearchAgent(Agent):
@@ -81,6 +82,13 @@ class ResearchAgent(Agent):
             print(f"Sending analysis result to {message.sender}: {analysis_result}")
         else:
             self.handle_message(message)
+            
+    def process_message(self, message: Any) -> None:
+        """Processes an incoming message."""
+        try:
+            self.process_inbox(message)
+        except Exception as e:
+            raise AgentLogicError(f"Error processing message in ResearchAgent {self.name}: {e}") from e
 
     def run(self, *args, **kwargs) -> None:
         """Placeholder run method for the initial workflow."""
