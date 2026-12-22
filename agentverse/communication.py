@@ -2,6 +2,7 @@ import datetime
 import asyncio
 import threading
 import logging
+from typing import Dict, Optional, Any
 
 logger = logging.getLogger(__name__)
 
@@ -16,8 +17,8 @@ class CommunicationHub:
     """
     Manages communication channels (asyncio.Queue) for agents in a thread-safe manner.
     """
-    def __init__(self):
-        self._queues = {}
+    def __init__(self) -> None:
+        self._queues: Dict[str, asyncio.Queue] = {}
         self._lock = threading.Lock()
 
     def register_agent(self, agent_name: str) -> asyncio.Queue:
@@ -90,7 +91,7 @@ class CommunicationHub:
             if isinstance(res, Exception):
                 logger.error("Failed to broadcast message to %s: %s", recipient, res)
 
-    async def receive_message(self, agent_name: str, timeout: float = None) -> 'Message':
+    async def receive_message(self, agent_name: str, timeout: Optional[float] = None) -> 'Message':
         """
         Receives a message from the agent's queue with optional timeout and detailed logging.
         Raises CommunicationError on failure or timeout.
