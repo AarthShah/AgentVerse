@@ -1,5 +1,6 @@
+from __future__ import annotations
 from abc import ABC, abstractmethod
-from typing import List, Any
+from typing import List, Any, Optional
 from agentverse.message import Message
 from agentverse.communication import CommunicationHub
 from agentverse.llm import OpenAIAPIError
@@ -9,6 +10,11 @@ import logging
 logger = logging.getLogger(__name__)
 
 class Agent(ABC):
+    name: str
+    description: str
+    hub: CommunicationHub
+    llm_client: Any
+
     def __init__(self, name: str, description: str, hub: CommunicationHub):
         self.name = name
         self.description = description
@@ -28,6 +34,14 @@ class Agent(ABC):
 
     @abstractmethod
     def handle_message(self, message: Message) -> None:
+        pass
+
+    @abstractmethod
+    def process_message(self, message: Message) -> None:
+        pass
+
+    @abstractmethod
+    def get_capabilities(self) -> List[str]:
         pass
 
     def generate_response(self, prompt: str) -> str | None:
