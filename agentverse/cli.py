@@ -1,5 +1,5 @@
 import argparse
-from typing import List
+from typing import Any, List
 
 from agentverse.communication import CommunicationHub
 from agentverse.project_initializer import ProjectInitializer
@@ -29,8 +29,8 @@ def main() -> None:
         help="Comma-separated list of project requirements",
     )
 
-    args = parser.parse_args()
-    requirements_list = [req.strip() for req in args.requirements.split(",") if req.strip()]
+    args: argparse.Namespace = parser.parse_args()
+    requirements_list: List[str] = [req.strip() for req in args.requirements.split(",") if req.strip()]
     create_project(project_name=args.name, requirements=requirements_list)
 
 
