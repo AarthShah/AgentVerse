@@ -17,6 +17,12 @@ def _call_openai_api(func, *args, **kwargs):
     except Exception as e:
         raise OpenAIAPIError(f"An unexpected error occurred during OpenAI API call: {e}") from e
 
+
+class AgentLogicError(Exception):
+    """Custom exception for errors originating from agent logic."""
+    pass
+
+
 RESEARCH_ANALYSIS_PROMPT_TEMPLATE = (
     "Analyze the following project requirements and user stories. "
     "Break them down into distinct, structured tasks suitable for a software development team. "
