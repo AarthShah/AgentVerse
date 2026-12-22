@@ -1,6 +1,6 @@
 import json
 import os
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from agentverse.agents import Agent
 from agentverse.errors import AgentLogicError
 from agentverse.task import Task
@@ -16,7 +16,13 @@ class ManagerAgent(Agent):
     to the most appropriate specialized agents, and processing incoming messages and results.
     """
 
-    def __init__(self, name: str, description: str, managed_agents: List[str] = None, agents: List[Agent] = None, **kwargs):
+    managed_agents: List[str]
+    inbox: List[Message]
+    task_queue: List[Task]
+    llm_client: Any
+    agents: Dict[str, Agent]
+
+    def __init__(self, name: str, description: str, managed_agents: Optional[List[str]] = None, agents: Optional[List[Agent]] = None, **kwargs: Any) -> None:
         """
         Initializes the ManagerAgent with managed agents, task queues, and capability mappings.
 
@@ -334,7 +340,7 @@ class ManagerAgent(Agent):
 
         self.inbox.clear()
 
-    def process_message(self, message: Any) -> None:
+    def process_message(self, message: Message | Any) -> None:
         """Processes an incoming message, handling different message types."""
         try:
             if isinstance(message, Message):
