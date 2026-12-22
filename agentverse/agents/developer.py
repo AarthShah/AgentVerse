@@ -1,4 +1,4 @@
-from typing import Any, List, Optional
+from typing import Any, List, Optional, Tuple
 from openai import OpenAI, OpenAIAPIError
 from langchain.prompts import PromptTemplate
 from agentverse.agents import Agent
@@ -44,8 +44,8 @@ class DeveloperAgent(Agent):
         self,
         name: str = "DeveloperAgent",
         description: str = "Generates code implementations based on tasks.",
-        llm_client=None,
-    ):
+        llm_client: Optional[Any] = None,
+    ) -> None:
         """Initializes the DeveloperAgent instance.
 
         Args:
@@ -115,7 +115,7 @@ class DeveloperAgent(Agent):
         )
         return response.choices[0].message.content
 
-    def process_inbox(self) -> Optional[str]:
+    def process_inbox(self) -> Optional[Tuple[Optional[str], Optional[str]]]:
         """Iterate through the agent's inbox, process messages, and extract any technology suggestions.
 
         Returns:
@@ -140,7 +140,7 @@ class DeveloperAgent(Agent):
         # Return both task_description and context for use in generate_code
         return task_description, context
 
-    def process_message(self, message: Any) -> Optional[ResultMessage]:
+    def process_message(self, message: Any) -> ResultMessage:
         """Processes an incoming message, generates code via LLM, and handles any API errors.
 
         Args:
