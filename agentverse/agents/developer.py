@@ -161,28 +161,24 @@ class DeveloperAgent(Agent):
                 result=code
             )
         except OpenAIAPIError as e:
-            print(f"OpenAI API Error during process_message for DeveloperAgent {self.name}: {e}")
-            error_msg = f"# Error during code generation: Failed to communicate with OpenAI API - {e}"
+            error_message = f"OpenAI API error during code generation: {e}"
+            print(f"{error_message} for DeveloperAgent {self.name}")
+            # Attempt to send an error message back if possible
             if self.hub and hasattr(self, "send_message"):
                 error_result = ResultMessage(
                     sender=self.name,
                     task_id=task_id,
-                    result=error_msg
+                    result=error_message
                 )
-                self.send_message(message.sender, error_result)
-            return ResultMessage(
-                sender=self.name,
-                task_id=task_id,
-                result=error_msg
-            )
+                try:
+                    self.send_message(message.sender, error_result)
+                except Exception as send_error:
+                    print(f"Failed to send error message back: {send_error}")
+            raise DeveloperAgentError(error_message) from e
         except Exception as e:
-            print(f"Unexpected error during process_message for DeveloperAgent {self.name}: {e}")
-            error_msg = f"# Error during code generation: {e}"
-            return ResultMessage(
-                sender=self.name,
-                task_id=task_id,
-                result=error_msg
-            )
+            error_message = f"An unexpected error occurred during message processing: {e}"
+            print(f"{error_message} for DeveloperAgent {self.name}")
+            raise DeveloperAgentError(error_message) from e
 
     def run(self, task: Any, *args, **kwargs) -> ResultMessage:
         """Execute code generation for a given task or task message.
