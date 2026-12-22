@@ -1,4 +1,11 @@
-from typing import Optional
+from typing import Optional, TypedDict
+
+
+class TaskPayload(TypedDict):
+    task_id: str
+    description: str
+    status: str
+    assigned_agent: Optional[str]
 
 
 class Task:
@@ -15,6 +22,19 @@ class Task:
         self.description = description
         self.status = status
         self.assigned_agent = assigned_agent
+
+    def run(self) -> None:
+        """Executes the task."""
+        pass
+
+    def serialize(self) -> TaskPayload:
+        """Serializes the task to a dictionary."""
+        return {
+            "task_id": self.task_id,
+            "description": self.description,
+            "status": self.status,
+            "assigned_agent": self.assigned_agent,
+        }
 
     def __repr__(self) -> str:
         return (
