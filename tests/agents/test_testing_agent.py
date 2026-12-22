@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from agentverse.agents.testing import TestingAgent
 
@@ -175,3 +175,13 @@ class TestTestingAgent(unittest.TestCase):
         sent_message = agent.send_message.call_args[0][1]
         self.assertEqual(sent_message.content["type"], "test_results")
         self.assertEqual(sent_message.content["results"]["status"], "passed")
+
+    def test_process_message_logic_error(self):
+        from agentverse.errors import AgentLogicError
+        mock_llm_client = MagicMock()
+        agent = TestingAgent(name="TestingAgent", description="Test", llm_client=mock_llm_client)
+        with patch.object(agent, 'generate_test_cases', side_effect=Exception("Failure")):
+            message_gen = MagicMock()
+            message_gen.content = {"type": "generate_test_cases", "code": "def foo(): pass", "requirements": "req"}
+            with self.assertRaises(AgentLogicError):
+                agent.process_message(message_gen)

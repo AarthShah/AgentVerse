@@ -1,5 +1,5 @@
 import unittest
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 from agentverse.agents.developer import DeveloperAgent
 from agentverse.message import TaskMessage, BugReportMessage, VulnerabilityReportMessage, TechnologySuggestionMessage
 
@@ -226,6 +226,14 @@ class TestDeveloperAgent(unittest.TestCase):
         prompt = called_args.kwargs.get("messages", called_args[0][0] if called_args[0] else [])[0]["content"]
         self.assertIn("SQL Injection", prompt)
         mock_send.assert_called_once()
+
+    def test_process_message_logic_error(self):
+        from agentverse.errors import AgentLogicError
+        task_msg = TaskMessage(sender="ManagerAgent", receiver="Developer", content="Create an endpoint")
+        self.agent.inbox = [task_msg]
+        with patch.object(self.agent, 'generate_code', side_effect=Exception("LLM failure")):
+            with self.assertRaises(AgentLogicError):
+                self.agent.process_inbox()
 
 
 if __name__ == "__main__":

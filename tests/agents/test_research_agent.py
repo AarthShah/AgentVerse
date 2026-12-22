@@ -180,6 +180,15 @@ class TestResearchAgent(unittest.TestCase):
         self.assertIsInstance(result, list)
         self.assertEqual(len(result), 0)
 
+    @patch("agentverse.agents.research.get_llm_client")
+    def test_process_message_logic_error(self, mock_get_llm_client):
+        from agentverse.errors import AgentLogicError
+        agent = ResearchAgent(name="ResearchAgent", description="Test", user_stories=[])
+        with patch.object(agent, 'handle_message', side_effect=Exception("Internal failure")):
+            msg = Message(content="Test")
+            with self.assertRaises(AgentLogicError):
+                agent.process_message(msg)
+
 
 if __name__ == "__main__":
     unittest.main()

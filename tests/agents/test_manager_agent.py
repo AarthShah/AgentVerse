@@ -1,4 +1,5 @@
 import pytest
+from unittest.mock import patch
 from tests.agents.base import AgentTestBase
 from agentverse.agents.manager import ManagerAgent
 
@@ -101,3 +102,10 @@ class TestManagerAgent(AgentTestBase):
         
         next_task = manager.get_next_task()
         assert next_task["id"] == task1["id"]
+
+    def test_process_message_logic_error(self, manager):
+        from agentverse.errors import AgentLogicError
+        with patch.object(manager, 'create_task', side_effect=Exception("Internal error")):
+            mock_message = MockMessage(content={"type": "create_task", "payload": {"project": {"name": "Test"}}})
+            with pytest.raises(AgentLogicError):
+                manager.process_message(mock_message)

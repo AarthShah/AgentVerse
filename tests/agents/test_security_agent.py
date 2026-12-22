@@ -420,3 +420,12 @@ class TestSecurityAgent:
         pattern_data = COMMON_VULNERABILITIES["path_traversal"]
         code = "open(request.args.get('filename'))"
         assert re.search(pattern_data["pattern"], code) is not None
+
+    def test_process_message_logic_error(self):
+        from agentverse.errors import AgentLogicError
+        llm_client = MagicMock()
+        agent = SecurityAgent(llm_client=llm_client)
+        with patch.object(agent, 'analyze_code', side_effect=Exception("Security scan failure")):
+            code_msg = CodeSubmissionMessage(sender="DevAgent", recipient="SecurityAgent", code="print('hello')")
+            with pytest.raises(AgentLogicError):
+                agent.process_message(code_msg)
