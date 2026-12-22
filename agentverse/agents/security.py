@@ -1,10 +1,10 @@
 import re
-from typing import Optional, Any, List, Tuple, Dict
+from typing import Optional, Any, List, Tuple, Dict, Union
 
 from agentverse.agents import Agent
 from agentverse.errors import AgentLogicError
 from agentverse.task import Task
-from agentverse.message import CodeSubmissionMessage, VulnerabilityReportMessage
+from agentverse.message import Message, CodeSubmissionMessage, VulnerabilityReportMessage
 from agentverse.utils.vulnerabilities import COMMON_VULNERABILITIES
 
 class SecurityAgent(Agent):
@@ -56,7 +56,7 @@ class SecurityAgent(Agent):
         
         self.inbox.clear()
 
-    def process_message(self, message: Any) -> None:
+    def process_message(self, message: Union[Message, Any]) -> None:
         """Processes an incoming message."""
         try:
             if not hasattr(self, "inbox"):
@@ -82,11 +82,11 @@ class SecurityAgent(Agent):
         self.send_message(report_message.recipient, report_message)
 
 
-    def run(self, message: Any) -> None:
+    def run(self, message: Union[Message, Any]) -> None:
         """Receives and processes incoming messages or tasks."""
         print(f"SecurityAgent {self.name} received message: {message}")
 
-    def _detect_vulnerabilities(self, code: str, llm_client: Optional[Any] = None) -> List[Dict[str, Any]]:
+    def _detect_vulnerabilities(self, code: str, llm_client: Optional[Any] = None) -> List[Dict[str, Union[str, int]]]:
         """Detects common security vulnerabilities in the provided code snippet using the LLM.
 
         Args:
