@@ -1,14 +1,18 @@
 import openai
 from openai import OpenAI
-from agentverse.config import get_openai_api_key
+from typing import Any, Callable, TypeVar, List, Dict
+from agentverse.config import get_openai_api_key, OPENAI_MODEL_NAME
+
+T = TypeVar("T")
 
 
 class OpenAIAPIError(Exception):
     """Custom exception for OpenAI API errors."""
-    pass
+    def __init__(self, message: str = "") -> None:
+        super().__init__(message)
 
 
-def _call_openai_api(func, *args, **kwargs):
+def _call_openai_api(func: Callable[..., T], *args: Any, **kwargs: Any) -> T:
     """Helper method to execute OpenAI API calls with error handling."""
     try:
         return func(*args, **kwargs)
@@ -20,7 +24,8 @@ def _call_openai_api(func, *args, **kwargs):
 
 class AgentLogicError(Exception):
     """Custom exception for errors originating from agent logic."""
-    pass
+    def __init__(self, message: str = "") -> None:
+        super().__init__(message)
 
 
 RESEARCH_ANALYSIS_PROMPT_TEMPLATE = (
@@ -44,3 +49,23 @@ def test_connection() -> bool:
         return True
     except Exception:
         return False
+
+
+def generate(prompt: str, model: str = OPENAI_MODEL_NAME) -> str:
+    """Generates a response from the LLM."""
+    client = get_llm_client()
+    response = _call_openai_api(
+        client.chat.completions.create,
+        model=model,
+        messages=[{"role": "user", "content": prompt}],
+    )
+    return response.choices[0].message.content or ""
+
+
+def chat(messages: List[Dict[str, str]], model: str = OPENAI_MODEL_NAME) -> str:
+    """Sends a chat history to the LLM and returns the response."""
+    client = get_llm_client()
+    response = _call_openai_api(
+        client.chat.completions.create, model=model, messages=messages
+    )
+    return response.choices[0].message.content or ""

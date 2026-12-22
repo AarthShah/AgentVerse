@@ -1,6 +1,11 @@
 import os
 import shutil
 from pathlib import Path
+from typing import List, Optional, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from agentverse.agents.base import Agent
+    from agentverse.communication import CommunicationHub
 
 
 class ProjectInitializer:
@@ -9,12 +14,16 @@ class ProjectInitializer:
     project_name: str
     requirements: str
     project_dir: Path
+    agents: List["Agent"]
+    hub: Optional["CommunicationHub"]
 
     def __init__(self, project_name: str, requirements: str) -> None:
         """Initialize the ProjectInitializer with a project name and requirements."""
         self.project_name = project_name
         self.requirements = requirements
         self.project_dir = Path("./projects") / self.project_name
+        self.agents = []
+        self.hub = None
 
     def initialize(self) -> None:
         """Create the project directory, README, environment file, and requirements file."""
