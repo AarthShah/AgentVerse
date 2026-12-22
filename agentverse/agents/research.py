@@ -13,8 +13,8 @@ class ResearchAgent(Agent):
         self,
         name: str,
         description: str,
-        llm_client=None,
-    ):
+        llm_client: Optional[Any] = None,
+    ) -> None:
         super().__init__(name, description)
         self.llm_client = llm_client
 
@@ -83,6 +83,12 @@ class ResearchAgent(Agent):
         else:
             self.handle_message(message)
             
+    def search_sources(self, query: str) -> List[str]:
+        """Searches external sources or documentation based on a query."""
+        prompt = f"Search sources for: '{query}'"
+        result = self._call_llm(prompt)
+        return [result]
+
     def process_message(self, message: Any) -> None:
         """Processes an incoming message."""
         try:
@@ -90,6 +96,6 @@ class ResearchAgent(Agent):
         except Exception as e:
             raise AgentLogicError(f"Error processing message in ResearchAgent {self.name}: {e}") from e
 
-    def run(self, *args, **kwargs) -> None:
+    def run(self, *args: Any, **kwargs: Any) -> None:
         """Placeholder run method for the initial workflow."""
         pass
