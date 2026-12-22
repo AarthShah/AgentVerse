@@ -1,6 +1,6 @@
 from agentverse.agents.base import Agent
 from agentverse.errors import AgentLogicError
-from typing import Any, List
+from typing import Any, List, Dict, Optional, Tuple
 
 class TestingAgent(Agent):
     """
@@ -10,7 +10,12 @@ class TestingAgent(Agent):
         name (str): The name of the agent.
         description (str): A brief description of the agent's purpose.
         llm_client (Any): The client used for interacting with language models.
+        test_cases (List[str]): List of generated test cases.
+        results (List[Dict[str, Any]]): List of test execution results.
     """
+    test_cases: List[str]
+    results: List[Dict[str, Any]]
+
     def __init__(
         self,
         name: str = "TestingAgent",
@@ -46,6 +51,22 @@ Generate the test cases below:
             self.process_inbox(message)
         except Exception as e:
             raise AgentLogicError(f"Error processing message in TestingAgent {self.name}: {e}") from e
+
+    def execute_test_cases(self, test_cases: List[str]) -> List[Dict[str, Any]]:
+        """
+        Executes a list of test cases and returns the results.
+
+        Args:
+            test_cases (List[str]): A list of test case strings to execute.
+
+        Returns:
+            List[Dict[str, Any]]: A list of dictionaries containing execution results.
+        """
+        self.results = []
+        for test_case in test_cases:
+            execution_result = self.execute_test_case(test_case)
+            self.results.append(execution_result)
+        return self.results
 
     def process_inbox(self, message: Any = None) -> None:
         """
