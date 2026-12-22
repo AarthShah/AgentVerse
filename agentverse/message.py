@@ -4,7 +4,9 @@ from typing import List, Any, Dict, Optional
 @dataclass
 class Message:
     sender: str
-    content: Any
+    recipient: str = ""
+    content: Any = ""
+    metadata: Dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self):
         if not self.sender or not isinstance(self.sender, str):
