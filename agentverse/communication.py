@@ -5,6 +5,8 @@ import logging
 
 logger = logging.getLogger(__name__)
 
+from agentverse.errors import AgentLogicError
+
 class CommunicationError(Exception):
     """Custom exception raised for communication failures in CommunicationHub."""
     pass
@@ -105,6 +107,23 @@ class CommunicationHub:
         except asyncio.TimeoutError as e:
             error_msg = f"Timeout while receiving message for agent {agent_name}"
             logger.warning(error_msg)
+            raise CommunicationError(error_msg) from e
+        except AgentLogicError as e:
+            error_msg = f"Agent logic error encountered by {agent_name}: {e}"
+            logger.error(error_msg)
+            # Notify the sender if possible
+            try:
+                if 'message' in locals() and message and message.sender:
+                    error_result = ResultMessage(
+                        sender=agent_name,
+                        recipient=message.sender,
+                        content=f"Logic error processing message: {e}",
+                        result_data=str(e),
+                        status="failure"
+                    )
+                    await self.send_message(error_result)
+            except Exception as notify_err:
+                logger.error("Failed to notify sender of agent logic error: %s", notify_err)
             raise CommunicationError(error_msg) from e
         except Exception as e:
             error_msg = f"Error while receiving message for agent {agent_name}: {e}"
