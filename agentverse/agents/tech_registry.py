@@ -1,4 +1,4 @@
-from typing import Dict, List
+from typing import Callable, Dict, List, Optional, Any
 
 TECH_STACK: Dict[str, List[str]] = {
     "web": ["flask", "fastapi", "django", "sqlalchemy", "gunicorn"],
