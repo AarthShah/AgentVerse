@@ -1,5 +1,25 @@
 # AgentVerse Documentation
 
+## Agent Base Class & AgentRegistry
+
+AgentVerse uses a modular architecture for its agents, anchored by the abstract `Agent` base class and managed via the `AgentRegistry`.
+
+### Agent Base Class
+The `Agent` base class defines the standard interface and common functionalities for all specialized agents in AgentVerse, handling properties such as `name`, `description`, and message routing capabilities.
+
+### AgentRegistry
+The `AgentRegistry` acts as a central registry for discovering, instantiating, and managing agents across the platform, facilitating clean modularity and reusability.
+
+**Example Usage:**
+
+```python
+from agentverse.agents.registry import AgentRegistry
+
+# Register or retrieve agents via the registry
+agent_class = AgentRegistry.get_agent("ResearchAgent")
+agent = agent_class(name="ResearchAgent", description="Analyzes project requirements.")
+```
+
 ## Research Agent
 
 The Research Agent is responsible for analyzing initial project requirements and user stories. It breaks down user stories, identifies key features, spots potential ambiguities, and outlines high-level technical considerations to generate structured tasks for the development lifecycle.

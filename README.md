@@ -11,6 +11,9 @@ python -m agentverse.cli --name MyApp --requirements "flask,sqlalchemy"
 ### Generated Project Layout
 When you run the CLI, it generates a project directory structure containing initial configuration files, requirements, and source code setup for your new application.
 
+## Agent Architecture & Registry
+AgentVerse now features a modular agent architecture built upon a robust `Agent` base class and managed centrally via the `AgentRegistry`. This allows dynamic instantiation, registration, and lifecycle management of specialized agents across the platform.
+
 ## Testing Agent
 The TestingAgent is responsible for generating test cases for code produced by the DeveloperAgent. It ensures code quality and functionality by creating a suite of tests.
 
