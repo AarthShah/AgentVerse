@@ -29,6 +29,16 @@ AGENT_CAPABILITIES: Dict[str, List[str]] = {
 }
 
 
+def register_default_agents(registry: Any) -> None:
+    """Register default agents with the given AgentRegistry."""
+    from agentverse.agents.testing import TestingAgent
+    from agentverse.llm import get_llm_client
+
+    llm_client = get_llm_client()
+    testing_agent = TestingAgent(llm_client=llm_client)
+    registry.register_agent("testing", testing_agent)
+
+
 def get_openai_api_key() -> str:
     """Retrieve the OpenAI API key, raising a ValueError if not set."""
     api_key = os.getenv("OPENAI_API_KEY", OPENAI_API_KEY)
