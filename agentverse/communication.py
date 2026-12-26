@@ -43,7 +43,7 @@ class CommunicationHub:
         Sends a message to the recipient's queue with retry logic, timeout handling, and detailed logging.
         Raises CommunicationError on failure.
         """
-        recipient = message.recipient
+        recipient = message.recipient.name if hasattr(message.recipient, 'name') else message.recipient
         queue = self.get_queue(recipient)
 
         last_exception = None
@@ -71,11 +71,12 @@ class CommunicationHub:
         """
         Broadcasts a message to all registered agents except optionally the sender.
         """
+        sender_name = message.sender.name if hasattr(message.sender, 'name') else message.sender
         with self._lock:
-            recipients = [agent_name for agent_name in self._queues.keys() if not (exclude_sender and agent_name == message.sender)]
+            recipients = [agent_name for agent_name in self._queues.keys() if not (exclude_sender and agent_name == sender_name)]
 
         if not recipients:
-            logger.info("No recipients available for broadcast from %s", message.sender)
+            logger.info("No recipients available for broadcast from %s", sender_name)
             return
 
         tasks = []
@@ -115,9 +116,10 @@ class CommunicationHub:
             # Notify the sender if possible
             try:
                 if 'message' in locals() and message and message.sender:
+                    sender_ref = message.sender.name if hasattr(message.sender, 'name') else message.sender
                     error_result = ResultMessage(
                         sender=agent_name,
-                        recipient=message.sender,
+                        recipient=sender_ref,
                         content=f"Logic error processing message: {e}",
                         result_data=str(e),
                         status="failure"
