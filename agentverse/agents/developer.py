@@ -53,8 +53,7 @@ class DeveloperAgent(Agent):
             description (str): Description of the agent. Defaults to "Generates code implementations based on tasks.".
             llm_client (Any, optional): The language model client. Defaults to None.
         """
-        super().__init__(name=name, description=description)
-        self.llm_client = llm_client
+        super().__init__(name=name, description=description, llm_client=llm_client)
 
     def generate_code(self, instruction: str, context: Optional[str] = None, technology_stack: Optional[str] = None, is_bug_fix: bool = False, is_security_fix: bool = False) -> str:
         """Generates or fixes Python code based on a provided instruction string, context, and optional technology stack.
@@ -115,36 +114,11 @@ class DeveloperAgent(Agent):
         )
         return response.choices[0].message.content
 
-    def process_inbox(self) -> Optional[Tuple[Optional[str], Optional[str]]]:
-        """Iterate through the agent's inbox, process messages, and extract any technology suggestions.
-
-        Returns:
-            Optional[str]: The latest technology suggestion content if found, otherwise None.
-        """
-        if not hasattr(self, "inbox") or not self.inbox:
-            return None
-        
-        task_description = None
-        context = None
-        for message in self.inbox:
-            print(f"DeveloperAgent {self.name} processing message from {message.sender}: {message.content}")
-            if isinstance(message, TaskMessage):
-                task_description = message.content
-                context = message.context  # Assuming TaskMessage has a context attribute
-            elif isinstance(message, TechnologySuggestionMessage):
-                context = message.content # Preserve existing logic for technology suggestions
-
-        # Clear the inbox after processing
-        self.inbox.clear()
-
-        # Return both task_description and context for use in generate_code
-        return task_description, context
-
-    def process_message(self, message: Any) -> ResultMessage:
+    def process_message(self, message: Message) -> Optional[ResultMessage]:
         """Processes an incoming message, generates code via LLM, and handles any API errors.
 
         Args:
-            message (Any): The message object received by the agent.
+            message (Message): The message object received by the agent.
 
         Returns:
             Optional[ResultMessage]: The result message containing the generated code or an error report.
@@ -198,21 +172,11 @@ class DeveloperAgent(Agent):
         if isinstance(task, (TaskMessage, Message)):
             return self.process_message(task)
 
-        task_description, context = self.process_inbox()
-        technology_suggestion = context
-
-        task_id = None
-        if isinstance(task, TaskMessage):
-            instruction = task.content
-            task_id = getattr(task, "task_id", None)
-        elif isinstance(task, Task):
-            instruction = task.description
-            task_id = getattr(task, "task_id", None)
-        elif isinstance(task, str):
-            instruction = task
-        else:
-            instruction = getattr(task, "description", str(task))
-            task_id = getattr(task, "task_id", None)
+        # Assuming task is an instance of Task
+        task_description = getattr(task, "description", None)
+        context = getattr(task, "context", None) # Assuming Task has a context attribute
+        technology_suggestion = getattr(task, "tech_stack_info", None) # Assuming Task has tech_stack_info
+        task_id = getattr(task, "task_id", None)
 
         # Differentiate between new feature development, bug correction, and security vulnerability fixing
         is_security_fix = False
@@ -224,12 +188,6 @@ class DeveloperAgent(Agent):
                 is_security_fix = True
             elif any(keyword in task_description_lower for keyword in ["bug", "fix", "error", "fail", "test failure"]):
                 is_bug_fix = True
-        elif isinstance(task, str):
-            task_lower = task.lower()
-            if any(keyword in task_lower for keyword in ["security vulnerability", "vulnerability", "exploit", "cve"]):
-                is_security_fix = True
-            elif any(keyword in task_lower for keyword in ["bug", "fix", "error", "fail", "test failure"]):
-                is_bug_fix = True
         
         if getattr(task, "task_type", None) == "security_fix" or getattr(task, "type", None) == "security_fix":
             is_security_fix = True
@@ -240,7 +198,7 @@ class DeveloperAgent(Agent):
         final_is_bug_fix = is_bug_fix and not is_security_fix
 
         try:
-            code = self.generate_code(instruction, context=context, technology_stack=technology_suggestion, is_bug_fix=final_is_bug_fix, is_security_fix=is_security_fix)
+            code = self.generate_code(task_description, context=context, technology_stack=technology_suggestion, is_bug_fix=final_is_bug_fix, is_security_fix=is_security_fix)
         except OpenAIAPIError as e:
             print(f"OpenAI API Error in run for DeveloperAgent {self.name}: {e}")
             code = f"# Error during code generation: Failed to communicate with OpenAI API - {e}"

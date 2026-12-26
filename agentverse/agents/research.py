@@ -15,8 +15,7 @@ class ResearchAgent(Agent):
         description: str,
         llm_client: Optional[Any] = None,
     ) -> None:
-        super().__init__(name, description)
-        self.llm_client = llm_client
+        super().__init__(name, description, llm_client=llm_client)
 
     def _call_llm(self, prompt: str) -> str:
         """Helper method to interact with the LLM client."""

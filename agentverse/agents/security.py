@@ -33,8 +33,7 @@ class SecurityAgent(Agent):
             description (str): The purpose description of the agent.
             llm_client (Optional[Any]): The client for LLM interaction. Defaults to None.
         """
-        super().__init__(name, description)
-        self.llm_client = llm_client
+        super().__init__(name, description, llm_client=llm_client)
 
     def process_inbox(self) -> None:
         """Iterate through the agent's inbox, process messages, and clear the inbox."""
@@ -56,7 +55,7 @@ class SecurityAgent(Agent):
         
         self.inbox.clear()
 
-    def process_message(self, message: Union[Message, Any]) -> None:
+    def process_message(self, message: Message) -> None:
         """Processes an incoming message."""
         try:
             if not hasattr(self, "inbox"):
@@ -82,9 +81,11 @@ class SecurityAgent(Agent):
         self.send_message(report_message.recipient, report_message)
 
 
-    def run(self, message: Union[Message, Any]) -> None:
+    def run(self, message: Message) -> None:
         """Receives and processes incoming messages or tasks."""
         print(f"SecurityAgent {self.name} received message: {message}")
+        self.process_message(message)
+
 
     def _detect_vulnerabilities(self, code: str, llm_client: Optional[Any] = None) -> List[Dict[str, Union[str, int]]]:
         """Detects common security vulnerabilities in the provided code snippet using the LLM.

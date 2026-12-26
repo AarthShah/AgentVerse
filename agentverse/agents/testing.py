@@ -22,8 +22,7 @@ class TestingAgent(Agent):
         description: str = "Generates test cases for code.",
         llm_client: Any = None,
     ):
-        super().__init__(name, description)
-        self.llm_client = llm_client
+        super().__init__(name, description, llm_client=llm_client)
 
     def _generate_test_cases_prompt(self, code: str) -> str:
         """Constructs the prompt for test case generation."""
@@ -45,10 +44,14 @@ Generate the test cases below:
         """Handle incoming messages."""
         print(f"TestingAgent {self.name} processing message from {message.sender}: {message.content}")
 
-    def process_message(self, message: Any) -> None:
+    def process_message(self, message: Message) -> None:
         """Processes an incoming message."""
         try:
-            self.process_inbox(message)
+            # Ensure inbox exists before appending
+            if not hasattr(self, "inbox") or self.inbox is None:
+                self.inbox = []
+            self.inbox.append(message)
+            self.process_inbox()
         except Exception as e:
             raise AgentLogicError(f"Error processing message in TestingAgent {self.name}: {e}") from e
 
@@ -68,14 +71,14 @@ Generate the test cases below:
             self.results.append(execution_result)
         return self.results
 
-    def process_inbox(self, message: Any = None) -> None:
+    def process_inbox(self, message: Optional[Message] = None) -> None:
         """
         Processes messages in the agent's inbox.
 
         If an 'ExecuteTestCasesMessage' is received, it executes the provided test cases
         and reports the results.
         """
-        if message and getattr(message, "type", None) == "ExecuteTestCasesMessage":
+        if message and getattr(message, "message_type", None) == "ExecuteTestCasesMessage":
             test_cases = message.content.get("test_cases", [])
             if test_cases:
                 results = []
@@ -87,19 +90,28 @@ Generate the test cases below:
                 report = self.report_results(results)
 
                 # Send result message
-                result_message = {
-                    "type": "TestExecutionResultMessage",
-                    "content": report,
-                    "sender": self.name,
-                    "receiver": message.sender
-                }
-                self.send_message(to=message.sender, content=result_message)
+                result_message = Message(
+                    sender=self.name,
+                    recipient=message.sender,
+                    content=report,
+                    message_type="TestExecutionResultMessage"
+                )
+                self.send_message(result_message)
             else:
                 print("No test cases provided to execute.")
+        elif message:
+             print(f"TestingAgent {self.name} received message from {message.sender}: {message.content}")
 
-    def send_message(self, to: str, content: Any) -> None:
+        # Clear the inbox after processing if it exists
+        if hasattr(self, "inbox") and self.inbox:
+            self.inbox.clear()
+
+
+    def send_message(self, message: Message) -> None:
         """Sends a message to another agent."""
-        print(f"Sending message to {to}: {content}")
+        # In a real scenario, this would involve using a communication hub or similar mechanism.
+        # For this refactoring, we'll simulate sending by printing.
+        print(f"Sending message from {message.sender} to {message.recipient}: {message.content} (Type: {message.message_type})")
 
     def report_bug(self, to: str, failing_test_case: str, failure_output: str) -> None:
         """
@@ -110,23 +122,24 @@ Generate the test cases below:
             failing_test_case (str): The test case that failed.
             failure_output (str): The output/error message from the failed test.
         """
-        bug_report_message = {
-            "type": "BugReportMessage",
-            "content": {
+        bug_report_message = Message(
+            sender=self.name,
+            recipient=to,
+            content={
                 "failing_test_case": failing_test_case,
                 "failure_output": failure_output,
                 "reported_by": self.name
             },
-            "sender": self.name,
-            "receiver": to
-        }
+            message_type="BugReportMessage"
+        )
         print(f"Reporting bug to {to}")
-        self.send_message(to=to, content=bug_report_message)
+        self.send_message(bug_report_message)
 
     def run(self, *args: Any, **kwargs: Any) -> Any:
         """Placeholder run method for the testing agent."""
-        if hasattr(self, "process_inbox"):
-            self.process_inbox()
+        # Typically, the run method would start a loop or process initial tasks.
+        # For this refactoring, we assume process_message is called externally.
+        pass
 
     def generate_test_cases(self, code: str) -> List[str]:
         """
@@ -140,10 +153,11 @@ Generate the test cases below:
         """
         prompt = self._generate_test_cases_prompt(code)
         try:
+            # Assuming llm_client has a generate method that returns a string
             response = self.llm_client.generate(prompt=prompt)
-            # Assuming the LLM client returns a string that needs to be parsed into a list of test cases.
-            # This parsing logic might need adjustment based on the actual LLM client output format.
-            test_cases = response.split("\n")
+            # Parse the response into a list of test cases. This parsing logic
+            # may need adjustment based on the actual LLM client output format.
+            test_cases = response.strip().split('\n')
             # Filter out empty strings that might result from splitting
             test_cases = [tc for tc in test_cases if tc.strip()]
             return test_cases
@@ -157,8 +171,10 @@ Generate the test cases below:
         Runs the test case command or execution.
         Can be overridden or mocked in unit tests.
         """
+        # This is a placeholder for actual test execution.
+        # In a real system, this would execute the code and capture results.
         simulated_output = "Simulated test execution output."
-        if "FAIL" in test_case:
+        if "FAIL" in test_case or "assert False" in test_case:
             simulated_output = "FAIL: Simulated failure in test case."
             passed = False
         else:
