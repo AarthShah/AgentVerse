@@ -1,6 +1,7 @@
 import argparse
 from typing import Any, List
 
+from agentverse.agents.tech_registry import AgentRegistry
 from agentverse.communication import CommunicationHub
 from agentverse.project_initializer import ProjectInitializer
 

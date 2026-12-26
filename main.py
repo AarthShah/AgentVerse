@@ -1,8 +1,6 @@
-from agentverse.agents.developer import DeveloperAgent
 from agentverse.agents.manager import ManagerAgent
 from agentverse.agents.research import ResearchAgent
-from agentverse.agents.security import SecurityAgent
-from agentverse.agents.testing import TestingAgent
+from agentverse.agents.tech_registry import AgentRegistry
 from agentverse.llm import get_llm_client
 from agentverse.message import TaskMessage
 from agentverse.task import Task
@@ -47,10 +45,11 @@ def main():
 
     sample_tasks = [task1, task2, task3, task4]
 
-    # Instantiate the specialized agents
-    developer = DeveloperAgent(name="Developer", description="Generates code based on structured tasks.", llm_client=llm_client)
-    testing_agent = TestingAgent(name="Tester", description="Generates test cases for given code.", llm_client=llm_client)
-    security_agent = SecurityAgent(name="Security", description="Performs vulnerability scans.", llm_client=llm_client)
+    # Instantiate the AgentRegistry and fetch specialized agents
+    registry = AgentRegistry()
+    developer = registry.get_agent("developer", name="Developer", description="Generates code based on structured tasks.", llm_client=llm_client)
+    testing_agent = registry.get_agent("testing", name="Tester", description="Generates test cases for given code.", llm_client=llm_client)
+    security_agent = registry.get_agent("security", name="Security", description="Performs vulnerability scans.", llm_client=llm_client)
 
     # Instantiate the ManagerAgent and register specialized agents for routing
     manager = ManagerAgent(
@@ -75,12 +74,6 @@ def main():
     manager.process_inbox()
     print("Processing inbox for Developer...")
     developer.process_inbox()
-
-    # Instantiate the TestingAgent
-    testing_agent = TestingAgent(name="Tester", description="Generates test cases for given code.", llm_client=llm_client)
-
-    # Instantiate the SecurityAgent
-    security_agent = SecurityAgent(name="Security", description="Performs vulnerability scans.", llm_client=llm_client)
 
     # Orchestrate the tasks and demonstrate LLM reasoning integration
     print("\nOrchestrating tasks...")
