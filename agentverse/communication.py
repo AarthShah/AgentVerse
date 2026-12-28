@@ -2,11 +2,12 @@ import datetime
 import asyncio
 import threading
 import logging
-from typing import Dict, Optional, Any
+from typing import Dict, Optional, Any, Union
 
 logger = logging.getLogger(__name__)
 
 from agentverse.errors import AgentLogicError
+from langchain_core.runnables import Runnable
 
 class CommunicationError(Exception):
     """Custom exception raised for communication failures in CommunicationHub."""
@@ -19,6 +20,7 @@ class CommunicationHub:
     """
     def __init__(self) -> None:
         self._queues: Dict[str, asyncio.Queue] = {}
+        self._runnables: Dict[str, Runnable] = {}
         self._lock = threading.Lock()
 
     def register_agent(self, agent_name: str) -> asyncio.Queue:
@@ -27,10 +29,22 @@ class CommunicationHub:
                 self._queues[agent_name] = asyncio.Queue()
             return self._queues[agent_name]
 
+    def register_runnable_agent(self, agent_name: str, agent: Runnable) -> None:
+        with self._lock:
+            self._runnables[agent_name] = agent
+
     def unregister_agent(self, agent_name: str) -> None:
         with self._lock:
             if agent_name in self._queues:
                 del self._queues[agent_name]
+            if agent_name in self._runnables:
+                del self._runnables[agent_name]
+
+    def get_agent(self, agent_name: str) -> Optional[Union[asyncio.Queue, Runnable]]:
+        with self._lock:
+            if agent_name in self._runnables:
+                return self._runnables[agent_name]
+            return self._queues.get(agent_name)
 
     def get_queue(self, agent_name: str) -> asyncio.Queue:
         with self._lock:
@@ -41,9 +55,38 @@ class CommunicationHub:
     async def send_message(self, message: 'Message', retries: int = 3, delay: float = 1.0, timeout: float = 5.0) -> None:
         """
         Sends a message to the recipient's queue with retry logic, timeout handling, and detailed logging.
+        If the recipient is a LangChain Runnable agent, invokes it with the message.
         Raises CommunicationError on failure.
         """
         recipient = message.recipient.name if hasattr(message.recipient, 'name') else message.recipient
+        
+        # Check if recipient is a LangChain Runnable and execute it
+        agent_instance = self.get_agent(recipient)
+        if agent_instance is not None and isinstance(agent_instance, Runnable):
+            last_exception = None
+            for attempt in range(1, retries + 1):
+                try:
+                    logger.debug("Attempt %d/%d: Invoking Runnable agent %s from %s", attempt, retries, recipient, message.sender)
+                    if hasattr(agent_instance, "ainvoke"):
+                        await asyncio.wait_for(agent_instance.ainvoke(message), timeout=timeout)
+                    else:
+                        await asyncio.wait_for(asyncio.to_thread(agent_instance.invoke, message), timeout=timeout)
+                    logger.info("Successfully invoked Runnable agent %s from %s", recipient, message.sender)
+                    return
+                except asyncio.TimeoutError as e:
+                    last_exception = e
+                    logger.warning("Timeout while invoking Runnable agent %s on attempt %d", recipient, attempt)
+                except Exception as e:
+                    last_exception = e
+                    logger.warning("Error while invoking Runnable agent %s on attempt %d: %s", recipient, attempt, e)
+
+                if attempt < retries:
+                    await asyncio.sleep(delay)
+
+            error_msg = f"Failed to invoke Runnable agent {recipient} after {retries} attempts. Last error: {last_exception}"
+            logger.error(error_msg)
+            raise CommunicationError(error_msg)
+
         queue = self.get_queue(recipient)
 
         last_exception = None
@@ -73,7 +116,8 @@ class CommunicationHub:
         """
         sender_name = message.sender.name if hasattr(message.sender, 'name') else message.sender
         with self._lock:
-            recipients = [agent_name for agent_name in self._queues.keys() if not (exclude_sender and agent_name == sender_name)]
+            all_agents = set(self._queues.keys()) | set(self._runnables.keys())
+            recipients = [agent_name for agent_name in all_agents if not (exclude_sender and agent_name == sender_name)]
 
         if not recipients:
             logger.info("No recipients available for broadcast from %s", sender_name)
@@ -97,6 +141,12 @@ class CommunicationHub:
         Receives a message from the agent's queue with optional timeout and detailed logging.
         Raises CommunicationError on failure or timeout.
         """
+        agent_instance = self.get_agent(agent_name)
+        if agent_instance is not None and isinstance(agent_instance, Runnable):
+            error_msg = f"Agent {agent_name} is a LangChain Runnable and handles inputs via invocation chains rather than queue reception."
+            logger.error(error_msg)
+            raise CommunicationError(error_msg)
+
         queue = self.get_queue(agent_name)
         try:
             logger.debug("Agent %s waiting for message (timeout=%s)", agent_name, timeout)
