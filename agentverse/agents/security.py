@@ -1,11 +1,9 @@
 import re
-from typing import Optional, Any, List, Tuple, Dict, Union
+from typing import Optional, Any, List, Dict, Union
 
 from agentverse.agents import Agent
 from agentverse.errors import AgentLogicError
-from agentverse.task import Task
 from agentverse.message import Message, CodeSubmissionMessage, VulnerabilityReportMessage
-from agentverse.utils.vulnerabilities import COMMON_VULNERABILITIES
 
 class SecurityAgent(Agent):
     """Security Agent: Responsible for identifying potential security vulnerabilities.
@@ -35,35 +33,27 @@ class SecurityAgent(Agent):
         """
         super().__init__(name, description, llm_client=llm_client)
 
-    def process_inbox(self) -> None:
-        """Iterate through the agent's inbox, process messages, and clear the inbox."""
-        if not hasattr(self, "inbox") or not self.inbox:
-            return
-        
-        for message in self.inbox:
-            if isinstance(message, CodeSubmissionMessage):
-                analysis_result = self.analyze_code(message.code)
-                report_message = VulnerabilityReportMessage(
-                    sender=self.name,
-                    recipient=message.sender,
-                    vulnerabilities=analysis_result["vulnerabilities"],
-                    summary=analysis_result["summary"],
-                )
-                self.send_message(message.sender, report_message)
-            else:
-                print(f"SecurityAgent {self.name} processing message from {message.sender}: {message.content}")
-        
-        self.inbox.clear()
+    def process_message(self, message: Message) -> Any:
+        """Processes an incoming message.
 
-    def process_message(self, message: Message) -> None:
-        """Processes an incoming message."""
-        try:
-            if not hasattr(self, "inbox"):
-                self.inbox = []
-            self.inbox.append(message)
-            self.process_inbox()
-        except Exception as e:
-            raise AgentLogicError(f"Error processing message in SecurityAgent {self.name}: {e}") from e
+        Args:
+            message (Message): The message to process.
+
+        Returns:
+            Any: The result of the message processing.
+        """
+        if isinstance(message, CodeSubmissionMessage):
+            analysis_result = self.analyze_code(message.code)
+            report_message = VulnerabilityReportMessage(
+                sender=self.name,
+                recipient=message.sender,
+                vulnerabilities=analysis_result["vulnerabilities"],
+                summary=analysis_result["summary"],
+            )
+            return self.send_message(message.sender, report_message)
+        else:
+            print(f"SecurityAgent {self.name} received unhandled message type: {type(message)}")
+            return None
 
     def report_vulnerability(self, vulnerability_description: str, code: str) -> None:
         """Reports a detected vulnerability to the manager agent.
@@ -81,10 +71,30 @@ class SecurityAgent(Agent):
         self.send_message(report_message.recipient, report_message)
 
 
-    def run(self, message: Message) -> None:
-        """Receives and processes incoming messages or tasks."""
+    def invoke(self, message: Message, config: Optional[Any] = None, **kwargs: Any) -> Any:
+        """Invokes the agent with a message using the LangChain Runnable interface.
+
+        Args:
+            message (Message): The message to process.
+            config (Optional[Any]): Configuration for the invocation.
+            **kwargs: Additional keyword arguments.
+
+        Returns:
+            Any: The result of the message processing.
+        """
         print(f"SecurityAgent {self.name} received message: {message}")
-        self.process_message(message)
+        return self.process_message(message)
+
+    def run(self, message: Message) -> Any:
+        """Receives and processes incoming messages or tasks.
+
+        Args:
+            message (Message): The message to process.
+
+        Returns:
+            Any: The result of the message processing.
+        """
+        return self.invoke(message)
 
 
     def _detect_vulnerabilities(self, code: str, llm_client: Optional[Any] = None) -> List[Dict[str, Union[str, int]]]:
