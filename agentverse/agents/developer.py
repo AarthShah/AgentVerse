@@ -1,7 +1,7 @@
 from typing import Any, List, Optional, Tuple
 from openai import OpenAI, OpenAIAPIError
 from langchain.prompts import PromptTemplate
-from agentverse.agents import Agent
+from langchain_core.runnables import Runnable
 from agentverse.task import Task
 from agentverse.communication import Message, TaskMessage, ResultMessage, TechnologySuggestionMessage
 
@@ -18,7 +18,7 @@ class DeveloperAgentError(Exception):
     pass
 
 
-class DeveloperAgent(Agent):
+class DeveloperAgent(Runnable):
     """Developer Agent: Responsible for generating code based on structured tasks and requirements.
 
     The DeveloperAgent utilizes an underlying language model client to translate
@@ -53,7 +53,9 @@ class DeveloperAgent(Agent):
             description (str): Description of the agent. Defaults to "Generates code implementations based on tasks.".
             llm_client (Any, optional): The language model client. Defaults to None.
         """
-        super().__init__(name=name, description=description, llm_client=llm_client)
+        self.name = name
+        self.description = description
+        self.llm_client = llm_client
 
     def generate_code(self, instruction: str, context: Optional[str] = None, technology_stack: Optional[str] = None, is_bug_fix: bool = False, is_security_fix: bool = False) -> str:
         """Generates or fixes Python code based on a provided instruction string, context, and optional technology stack.
@@ -114,14 +116,14 @@ class DeveloperAgent(Agent):
         )
         return response.choices[0].message.content
 
-    def process_message(self, message: Message) -> Optional[ResultMessage]:
+    def invoke(self, message: Message) -> ResultMessage:
         """Processes an incoming message, generates code via LLM, and handles any API errors.
 
         Args:
             message (Message): The message object received by the agent.
 
         Returns:
-            Optional[ResultMessage]: The result message containing the generated code or an error report.
+            ResultMessage: The result message containing the generated code or an error report.
         """
         task_id = getattr(message, "task_id", "unknown_task")
         instruction = getattr(message, "content", str(message))
