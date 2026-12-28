@@ -5,7 +5,11 @@ from agentverse.registries import TECH_STACK
 from typing import List, Optional, Any
 import re
 
-class ResearchAgent(Agent):
+# Import necessary LangChain components
+from langchain_core.runnables import Runnable
+from langchain_core.runnables.base import RunnableSequence
+
+class ResearchAgent(Agent, Runnable):
     """
     Research Agent: Analyzes project requirements and user stories.
     """
@@ -15,7 +19,10 @@ class ResearchAgent(Agent):
         description: str,
         llm_client: Optional[Any] = None,
     ) -> None:
-        super().__init__(name, description, llm_client=llm_client)
+        # Initialize both Agent and Runnable base classes
+        Agent.__init__(self, name, description, llm_client=llm_client)
+        Runnable.__init__(self)
+
 
     def _call_llm(self, prompt: str) -> str:
         """Helper method to interact with the LLM client."""
@@ -88,13 +95,43 @@ class ResearchAgent(Agent):
         result = self._call_llm(prompt)
         return [result]
 
-    def process_message(self, message: Any) -> None:
-        """Processes an incoming message."""
+    def process_message(self, message: Any) -> Any:
+        """Processes an incoming message using the Runnable interface by invoking it."""
         try:
-            self.process_inbox(message)
+            return self.invoke(message)
         except Exception as e:
             raise AgentLogicError(f"Error processing message in ResearchAgent {self.name}: {e}") from e
 
     def run(self, *args: Any, **kwargs: Any) -> None:
         """Placeholder run method for the initial workflow."""
         pass
+
+    # Implement the _invoke method required by the Runnable interface
+    def _invoke(self, input: Any, config=None) -> Any:
+        """Invoke the agent's logic, suitable for LangChain's Runnable."""
+        # This method should handle the core logic that the Runnable executes.
+        # It needs to decide how to interpret the 'input' based on the agent's purpose.
+        # For ResearchAgent, input could be a project description, a user story, or a query.
+
+        if isinstance(input, Message):
+            # If the input is a message, process it through the existing message handling logic
+            # Note: process_inbox prints, but a Runnable typically returns a value.
+            # We might need to adapt process_inbox to return results or create a dedicated Runnable method.
+            # For now, let's simulate returning a result.
+            if isinstance(input, TechnologySuggestionMessage):
+                return self.suggest_technology_stack(input.content)
+            elif isinstance(input, Message): # General message
+                return self.analyze_requirements(input.content)
+            else:
+                return f"Unhandled message type for Runnable: {type(input)}"
+        elif isinstance(input, str):
+            # If the input is a string, it might be a query or a description.
+            # We can try to infer the intent or provide a general capability.
+            # For simplicity, let's assume a string input is a query for search_sources.
+            # A more robust implementation would involve parsing or a dedicated method.
+            return self.search_sources(input)
+        else:
+            raise TypeError(f"Unsupported input type for ResearchAgent Runnable: {type(input)}")
+
+    # Optional: Implement _stream, _batch, etc. if needed for other LangChain integrations.
+    # For now, _invoke is the primary method for basic Runnable execution.
