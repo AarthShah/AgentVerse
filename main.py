@@ -1,9 +1,11 @@
 from agentverse.agents.manager import ManagerAgent
 from agentverse.agents.research import ResearchAgent
 from agentverse.agents.tech_registry import AgentRegistry
+from agentverse.communication import CommunicationHub
 from agentverse.llm import get_llm_client
 from agentverse.message import TaskMessage
 from agentverse.task import Task
+from langchain_core.runnables import RunnableLambda
 
 import argparse
 
@@ -65,6 +67,22 @@ def main():
     )
     assigned_agent = manager.assign_task(complex_task)
     print(f"Task '{complex_task.description}' was routed to agent: {assigned_agent.name if assigned_agent else 'None'}")
+
+    print("\nDemonstrating CommunicationHub and LangChain Runnable orchestration...")
+    comm_hub = CommunicationHub()
+
+    async def route_task_to_agent(inputs):
+        # Simulate routing logic using the CommunicationHub
+        task_desc = inputs.get("description", "")
+        await comm_hub.send_message(TaskMessage(sender="Manager", recipient="Developer", task=task1))
+        return f"Task '{task_desc}' routed to Developer via CommunicationHub."
+
+    runnable_workflow = RunnableLambda(route_task_to_agent)
+    
+    # Using asyncio.run to execute the async runnable workflow
+    import asyncio
+    workflow_result = asyncio.run(runnable_workflow.ainvoke({"description": task1.description}))
+    print(workflow_result)
 
     print("\nDemonstrating basic agent communication...")
     task_message = TaskMessage(sender="Manager", recipient="Developer", task=task1)
