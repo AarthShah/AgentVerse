@@ -25,6 +25,11 @@ class TestAgentRegistry(unittest.TestCase):
         agent_cls = self.registry.get_agent_class("dummy")
         self.assertEqual(agent_cls, DummyAgent)
 
+    def test_registry_with_langchain_compatibility(self):
+        self.registry.register("dummy", DummyAgent)
+        agent_instance = self.registry.get_agent_class("dummy")(name="Test", description="Desc")
+        self.assertIsInstance(agent_instance, Agent)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,6 +16,11 @@ class TestAgentBase(unittest.TestCase):
         self.assertEqual(agent.name, "TestAgent")
         self.assertEqual(agent.description, "A test agent.")
 
+    def test_agent_runnable_interface(self):
+        agent = ConcreteAgent(name="RunnableAgent", description="A runnable test agent.")
+        # Verify compatibility with LangChain's Runnable interface methods if applicable
+        self.assertTrue(hasattr(agent, "invoke") or hasattr(agent, "stream") or hasattr(agent, "batch"))
+
 
 if __name__ == "__main__":
     unittest.main()
