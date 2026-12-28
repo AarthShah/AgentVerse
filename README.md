@@ -12,7 +12,10 @@ python -m agentverse.cli --name MyApp --requirements "flask,sqlalchemy"
 When you run the CLI, it generates a project directory structure containing initial configuration files, requirements, and source code setup for your new application.
 
 ## Agent Architecture & Registry
-AgentVerse now features a modular agent architecture built upon a robust `Agent` base class and managed centrally via the `AgentRegistry`. This allows dynamic instantiation, registration, and lifecycle management of specialized agents across the platform.
+AgentVerse features a modular agent architecture built upon a robust `Agent` base class and managed centrally via the `AgentRegistry`.
+
+### LangChain Integration
+Agents are integrated with LangChain for orchestration, utilizing the `Runnable` interface. This allows agents to be composed into complex workflows, enabling seamless task execution, state management, and chaining of agent operations. By leveraging `Runnable`, AgentVerse agents can be easily integrated into larger LangChain-based pipelines.
 
 ## Testing Agent
 The TestingAgent is responsible for generating test cases for code produced by the DeveloperAgent. It ensures code quality and functionality by creating a suite of tests.

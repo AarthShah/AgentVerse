@@ -4,8 +4,11 @@
 
 AgentVerse uses a modular architecture for its agents, anchored by the abstract `Agent` base class and managed via the `AgentRegistry`.
 
-### Agent Base Class
+### Agent Base Class & LangChain Integration
 The `Agent` base class defines the standard interface and common functionalities for all specialized agents in AgentVerse, handling properties such as `name`, `description`, and message routing capabilities.
+
+#### LangChain Orchestration
+Agents are integrated with LangChain for orchestration, utilizing the `Runnable` interface. This allows agents to be composed into complex workflows, enabling seamless task execution, state management, and chaining of agent operations. By leveraging `Runnable`, AgentVerse agents can be easily integrated into larger LangChain-based pipelines, allowing for more robust and scalable agent interactions.
 
 ### AgentRegistry
 The `AgentRegistry` acts as a central registry for discovering, instantiating, and managing agents across the platform, facilitating clean modularity and reusability.
