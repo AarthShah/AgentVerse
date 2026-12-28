@@ -1,6 +1,9 @@
 from agentverse.agents.base import Agent
 from agentverse.errors import AgentLogicError
+from agentverse.message import Message
 from typing import Any, List, Dict, Optional, Tuple
+
+from langchain_core.runnables import RunnableConfig
 
 class TestingAgent(Agent):
     """
@@ -44,7 +47,15 @@ Generate the test cases below:
         """Handle incoming messages."""
         print(f"TestingAgent {self.name} processing message from {message.sender}: {message.content}")
 
-    def process_message(self, message: Message) -> None:
+    def invoke(self, input: Any, config: Optional[RunnableConfig] = None, **kwargs: Any) -> Any:
+        """LangChain Runnable interface invoke method."""
+        return self.process_message(input, config=config, **kwargs)
+
+    async def ainvoke(self, input: Any, config: Optional[RunnableConfig] = None, **kwargs: Any) -> Any:
+        """LangChain Runnable interface ainvoke method."""
+        return self.invoke(input, config=config, **kwargs)
+
+    def process_message(self, message: Message, config: Optional[RunnableConfig] = None, **kwargs: Any) -> None:
         """Processes an incoming message."""
         try:
             # Ensure inbox exists before appending
