@@ -1,4 +1,5 @@
 from typing import Dict, Type, Any, List
+from langchain_core.runnables import Runnable
 
 class AgentRegistry:
     """
@@ -41,6 +42,28 @@ class AgentRegistry:
         Returns a list of all registered agent type names.
         """
         return list(self._registry.keys())
+
+    def create_agent_runnable(self, agent_type: str, *args: Any, **kwargs: Any) -> Runnable:
+        """
+        Creates and returns a Runnable instance for a given registered agent type.
+
+        Args:
+            agent_type: The name of the registered agent type.
+            *args: Positional arguments to pass to the agent constructor.
+            **kwargs: Keyword arguments to pass to the agent constructor.
+
+        Returns:
+            A Runnable instance of the requested agent.
+
+        Raises:
+            KeyError: If the agent type is not found in the registry.
+            ValueError: If the instantiated agent is not a Runnable.
+        """
+        agent_class = self.get_agent_class(agent_type)
+        agent_instance = agent_class(*args, **kwargs)
+        if not isinstance(agent_instance, Runnable):
+            raise ValueError(f"Agent class for '{agent_type}' is not a LangChain Runnable.")
+        return agent_instance
 
 # Global instance of the AgentRegistry
 agent_registry = AgentRegistry()
