@@ -148,6 +148,7 @@ Generate the test cases below:
 
     def run(self, *args: Any, **kwargs: Any) -> Any:
         """Placeholder run method for the testing agent."""
+        self._logger.info(f"TestingAgent {self.name} starting run with args: {args}, kwargs: {kwargs}")
         # Typically, the run method would start a loop or process initial tasks.
         # For this refactoring, we assume process_message is called externally.
         pass

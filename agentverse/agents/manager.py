@@ -348,6 +348,7 @@ class ManagerAgent(Agent):
         Triggers task orchestration to set up initial goals and processes incoming messages
         from the inbox to handle results and coordinate subsequent development steps.
         """
+        self._logger.info(f"ManagerAgent {self.name} starting its run loop.")
         print(f"ManagerAgent {self.name} starting its run loop.")
         # Initial orchestration to set up the first task
         self.orchestrate_task()

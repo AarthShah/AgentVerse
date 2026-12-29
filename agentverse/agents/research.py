@@ -104,6 +104,7 @@ class ResearchAgent(Agent, Runnable):
 
     def run(self, *args: Any, **kwargs: Any) -> None:
         """Placeholder run method for the initial workflow."""
+        self._logger.info(f"ResearchAgent {self.name} starting run with args: {args}, kwargs: {kwargs}")
         pass
 
     # Implement the _invoke method required by the Runnable interface

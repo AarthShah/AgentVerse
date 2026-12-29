@@ -94,6 +94,7 @@ class SecurityAgent(Agent):
         Returns:
             Any: The result of the message processing.
         """
+        self._logger.info(f"SecurityAgent {self.name} starting run with message: {message}")
         return self.invoke(message)
 
 

@@ -171,6 +171,7 @@ class DeveloperAgent(Runnable):
         Returns:
             ResultMessage: The result message containing the generated code implementation and task ID if applicable.
         """
+        self._logger.info(f"DeveloperAgent {self.name} starting run for task: {task}")
         if isinstance(task, (TaskMessage, Message)):
             return self.process_message(task)
 
