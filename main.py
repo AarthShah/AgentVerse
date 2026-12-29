@@ -3,6 +3,7 @@ from agentverse.agents.research import ResearchAgent
 from agentverse.agents.tech_registry import AgentRegistry
 from agentverse.communication import CommunicationHub
 from agentverse.llm import get_llm_client
+from agentverse.logging import get_logger
 from agentverse.message import TaskMessage
 from agentverse.task import Task
 from langchain_core.runnables import RunnableLambda
@@ -175,4 +176,11 @@ def authenticate_user(username, password):
     print("Task orchestration complete.")
 
 if __name__ == "__main__":
-    main()
+    logger = get_logger("AgentVerseMain")
+    logger.info("AgentVerse starting...")
+    try:
+        main()
+        logger.info("AgentVerse shutdown successfully.")
+    except Exception:
+        logger.exception("An unhandled exception occurred during execution.")
+        raise
