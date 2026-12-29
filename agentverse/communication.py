@@ -4,9 +4,10 @@ import threading
 import logging
 from typing import Dict, Optional, Any, Union
 
-logger = logging.getLogger(__name__)
-
+from agentverse.logging_config import get_logger
 from agentverse.errors import AgentLogicError
+
+logger = get_logger('CommunicationHub')
 from langchain_core.runnables import Runnable
 
 class CommunicationError(Exception):
