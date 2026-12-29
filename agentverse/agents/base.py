@@ -7,6 +7,7 @@ from langchain_core.runnables import Runnable
 from agentverse.communication import CommunicationHub
 from agentverse.errors import AgentLogicError
 from agentverse.llm import OpenAIAPIError
+from agentverse.logging import get_logger
 from agentverse.message import Message
 
 logger = logging.getLogger(__name__)
@@ -23,6 +24,7 @@ class Agent(ABC, Runnable):
         self.name = name
         self.description = description
         self.hub = hub
+        self._logger = get_logger(self.__class__.__name__)
         self.hub.register_agent(self)
 
     def send_message(self, recipient: 'Agent', message: Message) -> None:
@@ -30,8 +32,10 @@ class Agent(ABC, Runnable):
 
     def receive_message(self, message: Message) -> None:
         try:
+            self._logger.info(f"Received message from {message.sender}: {message}")
             self.handle_message(message)
         except Exception as e:
+            self._logger.error(f"Exception occurred while processing message from {message.sender}: {e}")
             logger.exception(f"Unhandled exception while processing message from {message.sender}")
             # Wrap the exception in AgentLogicError and re-raise
             raise AgentLogicError(f"Error in agent logic for {self.name} when processing message from {message.sender}") from e
