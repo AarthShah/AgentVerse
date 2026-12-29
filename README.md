@@ -32,6 +32,9 @@ AgentVerse includes an automated security feedback loop for vulnerability remedi
 ## Developer Agent
 The DeveloperAgent has been enhanced to write more complete and functional code by directly incorporating technology stack suggestions and architectural insights provided by the ResearchAgent. This integration ensures that the generated code aligns with project requirements and best practices, thereby improving the overall quality and speed of the software development process within AgentVerse.
 
+## Logging
+AgentVerse features a built-in logging system to track agent actions, decisions, and errors. Developers can easily obtain a configured logger instance across modules by calling `agentverse.logging.get_logger(name)`.
+
 
 ## Today's goal
 Develop Basic CLI for Project Initiation: Create a command-line interface to start a new AgentVerse project with initial requirements.
