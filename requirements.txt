@@ -5,4 +5,5 @@ typing-extensions>=4.0.0
 # No additional dependencies required for Research Agent
 # Testing Agent has no new dependencies
 # Security Agent has no additional dependencies beyond LangChain and OpenAI
+# Development dependency: flake8 linter
 flake8>=7.0.0
