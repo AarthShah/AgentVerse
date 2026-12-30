@@ -20,6 +20,25 @@ Agents are integrated with LangChain for orchestration, utilizing the `Runnable`
 ## Testing Agent
 The TestingAgent is responsible for generating test cases for code produced by the DeveloperAgent. It ensures code quality and functionality by creating a suite of tests.
 
+## Docker Deployment
+To package the AgentVerse application into a Docker image and run it as a container, follow these steps:
+
+1.  **Build the Docker image:**
+    Navigate to the root directory of the project and run the following command:
+    ```bash
+    docker build -t agentverse-app .
+    ```
+    This command builds the Docker image using the `Dockerfile` in the current directory and tags it as `agentverse-app`.
+
+2.  **Run the Docker container:**
+    After building the image, you can run a container from it. It's recommended to mount your environment file (`.env`) to configure the application within the container.
+    ```bash
+    docker run -d --env-file .env -p 8080:8080 agentverse-app
+    ```
+    This command runs the container in detached mode (`-d`), mounts the `.env` file for environment variables, and maps port 8080 on your host to port 8080 in the container.
+
+These commands allow for easy deployment and testing of the AgentVerse application in a consistent, containerized environment.
+
 ## Security Agent
 The SecurityAgent performs vulnerability scans and checks code for common security issues to ensure secure application development. It includes a basic vulnerability detection feature that identifies common security issues such as hardcoded secrets, SQL injection patterns, and insecure deserialization.
 
