@@ -56,10 +56,22 @@ AgentVerse features a built-in logging system to track agent actions, decisions,
 
 
 ## Today's goal
-Develop Basic CLI for Project Initiation: Create a command-line interface to start a new AgentVerse project with initial requirements.
+Implement Basic CI Workflow (Linting and Testing): Set up a GitHub Actions workflow to automatically run linters and tests on code changes.
 
 
 ## Do this now
-Add documentation for the CLI in docs/README.md under a new “CLI – Project Initiation” heading. Explain the command‑line options, the folder structure created, and how to customize the template later.
+Add a README section describing the CI workflow. This section will explain how to trigger the CI pipeline, what checks are performed (linting and testing), and how to interpret the results. This improves developer understanding and onboarding.
 
-Rules: write production-quality code that fits the existing style, keep the change focused on this step only, update/add tests when it makes sense, do not touch unrelated files, do not add comments mentioning AI or assistants. For regex character classes in Python 3.14+, always escape hyphens or put them at the end (e.g. [\s.-] not [\s-.]).
+## CI Workflow
+AgentVerse utilizes GitHub Actions to automate linting and testing for every code change. This ensures code quality and adherence to project standards.
+
+### Triggering the CI Pipeline
+The CI pipeline is automatically triggered on every push to the repository and when a pull request is opened.
+
+### Checks Performed
+The workflow performs the following checks:
+1.  **Linting:** Code is checked for style and potential errors using linters.
+2.  **Testing:** All unit tests are executed to ensure code functionality and prevent regressions.
+
+### Interpreting Results
+Upon completion, the GitHub Actions tab in your repository will display the status of the workflow. Green checks indicate success, while red crosses indicate failures. Detailed logs are available for each step to help diagnose any issues.
