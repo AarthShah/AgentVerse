@@ -1,4 +1,4 @@
-# Project: AgentVerse
+# AgentVerse
 AgentVerse is an AI-powered platform where specialized agents collaboratively develop software applications. It aims to automate the complete software development lifecycle by having agents for management, research, development, testing, and security work together.
 Tech stack: Python, LangChain, OpenAI API, Docker
 
