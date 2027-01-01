@@ -5,6 +5,13 @@ AgentVerse is an AI-powered platform where specialized agents collaboratively de
 ## Vision
 Our long-term vision for AgentVerse is to achieve fully automated software development. We aim to create an environment where specialized agents, covering all phases of the software development lifecycle—management, research, development, testing, and security—collaborate seamlessly. By working together in a synchronized ecosystem, these agents handle complex workflows, requirements analysis, code generation, testing, and vulnerability remediation to build, test, and secure applications with minimal human intervention.
 
+## Features
+- **Collaborative Agent Development:** Specialized agents work together to build software applications.
+- **Automated SDLC:** Covers the complete software development lifecycle from requirements to testing and security.
+- **Specialized Agent Roles:** Dedicated agents for management, research, development, testing, and security.
+- **LangChain Integration:** Utilizes LangChain for robust orchestration and workflow composition.
+- **Docker Containerization:** Easily package and deploy applications in a consistent containerized environment.
+
 Tech stack: Python, LangChain, OpenAI API, Docker
 
 ## Getting Started
