@@ -15,10 +15,19 @@ Our long-term vision for AgentVerse is to achieve fully automated software devel
 Tech stack: Python, LangChain, OpenAI API, Docker
 
 ## Getting Started
+To set up and run AgentVerse, ensure you have Docker installed on your system and possess a valid OpenAI API key.
+
+### Prerequisites
+- Docker (refer to the `Dockerfile` for containerization details)
+- OpenAI API Key configured in your environment or a `.env` file
+
+### Running the Application
 To start a new AgentVerse project with initial requirements, invoke the CLI as follows:
 ```bash
 python -m agentverse.cli --name MyApp --requirements "flask,sqlalchemy"
 ```
+
+For more detailed setup and configuration instructions, please refer to the `Dockerfile` and setup scripts provided in the repository.
 
 ### Generated Project Layout
 When you run the CLI, it generates a project directory structure containing initial configuration files, requirements, and source code setup for your new application.
