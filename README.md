@@ -106,3 +106,6 @@ We welcome contributions to AgentVerse! To contribute, please follow these guide
 2. Ensure you follow the project's coding standards and style guidelines.
 3. Run existing tests and add new tests for any new features or bug fixes.
 4. Submit a pull request detailing your changes and describing the problem or feature being addressed.
+
+## Contact & Support
+If you have any questions, encounter issues, or wish to contribute ideas, please reach out by opening an issue on our GitHub issue tracker or participating in our community discussions.
