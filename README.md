@@ -97,6 +97,9 @@ The workflow performs the following checks:
 ### Interpreting Results
 Upon completion, the GitHub Actions tab in your repository will display the status of the workflow. Green checks indicate success, while red crosses indicate failures. Detailed logs are available for each step to help diagnose any issues.
 
+## License
+This project is licensed under the MIT License - see the LICENSE file for details.
+
 ## Contributing
 We welcome contributions to AgentVerse! To contribute, please follow these guidelines:
 1. Fork the repository and create your feature branch from `main`.
