@@ -96,3 +96,10 @@ The workflow performs the following checks:
 
 ### Interpreting Results
 Upon completion, the GitHub Actions tab in your repository will display the status of the workflow. Green checks indicate success, while red crosses indicate failures. Detailed logs are available for each step to help diagnose any issues.
+
+## Contributing
+We welcome contributions to AgentVerse! To contribute, please follow these guidelines:
+1. Fork the repository and create your feature branch from `main`.
+2. Ensure you follow the project's coding standards and style guidelines.
+3. Run existing tests and add new tests for any new features or bug fixes.
+4. Submit a pull request detailing your changes and describing the problem or feature being addressed.
