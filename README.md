@@ -12,6 +12,26 @@ Tech stack: Python, LangChain, OpenAI API, Docker
 ## Vision
 AgentVerse aspires to revolutionize the software development industry by creating a fully autonomous and intelligent development ecosystem. We envision a future where complex software projects can be conceived, designed, implemented, tested, and deployed with minimal human intervention, driven by a collaborative network of AI agents. Our goal is to significantly reduce development time and costs, improve software quality, and empower developers to focus on innovation rather than repetitive tasks.
 
+## Contributing
+
+We welcome contributions to AgentVerse! Whether it's reporting bugs, suggesting new features, or submitting code, your help is valuable.
+
+### Bug Reports
+If you find a bug, please check if it has already been reported. If not, open a new issue with a clear and descriptive title, steps to reproduce the bug, and any relevant environment information.
+
+### Feature Requests
+Have an idea for a new feature or an improvement? Open an issue to discuss your suggestion before submitting a pull request. This helps ensure alignment with the project's goals.
+
+### Pull Requests
+We appreciate your code contributions! Please follow these guidelines:
+1.  Fork the repository and create a new branch for your feature or fix.
+2.  Ensure your code adheres to the project's coding style and includes relevant tests.
+3.  Submit a clear and concise pull request with a descriptive title and body, explaining the changes.
+4.  All code must be compatible with Python 3.10+.
+
+### Code of Conduct
+Please note that all contributions are<bos> to adhere to the Contributor Covenant Code of Conduct. You can find it here: [Contributor Covenant](https://www.contributor-covenant.org/version/2/1/0/CODE_OF_CONDUCT.html).
+
 ## Getting Started
 
 ### Installation
