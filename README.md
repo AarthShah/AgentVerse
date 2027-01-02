@@ -88,6 +88,14 @@ When using Docker Compose, the services will initialize according to the configu
 docker-compose up
 ```
 
+## Contact and Support
+
+If you need help, have questions, or want to report an issue, please reach out through one of the following channels:
+
+- **Issue Tracker:** [GitHub Issues](https://github.com/your-username/agentverse/issues)
+- **Discussions:** [GitHub Discussions](https://github.com/your-username/agentverse/discussions)
+- **Email:** support@agentverse.example.com
+
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
