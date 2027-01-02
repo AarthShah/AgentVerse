@@ -12,11 +12,61 @@ Tech stack: Python, LangChain, OpenAI API, Docker
 ## Vision
 AgentVerse aspires to revolutionize the software development industry by creating a fully autonomous and intelligent development ecosystem. We envision a future where complex software projects can be conceived, designed, implemented, tested, and deployed with minimal human intervention, driven by a collaborative network of AI agents. Our goal is to significantly reduce development time and costs, improve software quality, and empower developers to focus on innovation rather than repetitive tasks.
 
-## Installation
-- Placeholder for installation instructions.
+## Getting Started
 
-## Usage
-- Placeholder for usage instructions.
+### Installation
+
+#### Prerequisites
+- Python 3.10 or higher
+- Docker and Docker Compose (optional, for containerized execution)
+- OpenAI API Key
+
+### Local Setup
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/your-username/agentverse.git
+   cd agentverse
+   ```
+
+2. Create and activate a virtual environment:
+   ```bash
+   python -m venv venv
+   # On macOS/Linux:
+   source venv/bin/activate
+   # On Windows:
+   venv\Scripts\activate
+   ```
+
+3. Install dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. Configure environment variables:
+   Copy `.env.example` to `.env` and add your OpenAI API key:
+   ```bash
+   cp .env.example .env
+   ```
+
+### Docker Setup
+To run AgentVerse via Docker Compose:
+```bash
+docker-compose up --build
+```
+
+### Usage
+
+#### Running Locally
+Run the platform using Python from the root directory:
+```bash
+python -m agentverse.main
+```
+
+#### Running with Docker
+When using Docker Compose, the services will initialize according to the configuration and container entrypoints.
+```bash
+docker-compose up
+```
 
 ## Contributing
 - Placeholder for contribution guidelines.
